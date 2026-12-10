@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RAKKAEW OPS | ฝ่ายสถานที่และโสตทัศนูปกรณ์</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body {
+      font-family: 'Inter', 'IBM Plex Sans Thai', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .glass-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.04), 0 1px 2px -1px rgba(0, 0, 0, 0.04);
+    }
+    .tab-active {
+      background-color: #0f172a;
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation Bar (Enterprise Style) -->
+  <header class="bg-slate-900 text-white sticky top-0 z-40 border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <div class="w-9 h-9 rounded-lg bg-emerald-500 flex items-center justify-center font-bold text-slate-950 tracking-tighter">
+          RK
+        </div>
+        <div>
+          <div class="flex items-center space-x-2">
+            <h1 class="font-semibold text-sm sm:text-base tracking-tight">RAKKAEW OPS</h1>
+            <span class="hidden sm:inline-block text-[11px] font-medium px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+              SITE & AV DIVISION
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400">รร.บรรหารแจ่มใสวิทยา 3 • 19–30 พ.ค. 2570</p>
+        </div>
+      </div>
+
+      <div class="flex items-center space-x-2 sm:space-x-3">
+        <div id="adminBadge" class="hidden items-center space-x-1.5 text-xs bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2.5 py-1 rounded-md">
+          <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+          <span>โหมดทีมงาน (แก้ไขได้)</span>
+        </div>
+        <button onclick="toggleAdminModal()" id="authBtn" class="flex items-center space-x-1.5 text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-lg border border-slate-700 transition">
+          <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+          <span id="authBtnText">ปลดล็อกทีมงาน</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- KPI Summary Strip -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="glass-card rounded-xl p-4">
+        <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
+          <span>ความคืบหน้าภาพรวม</span>
+          <i data-lucide="activity" class="w-4 h-4 text-emerald-600"></i>
+        </div>
+        <div class="text-2xl font-bold text-slate-900" id="kpiOverall">0%</div>
+        <div class="w-full bg-slate-100 h-1.5 rounded-full mt-2 overflow-hidden">
+          <div id="kpiOverallBar" class="bg-emerald-600 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-xl p-4">
+        <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
+          <span>งานย่อยทั้งหมด</span>
+          <i data-lucide="layers" class="w-4 h-4 text-blue-600"></i>
+        </div>
+        <div class="text-2xl font-bold text-slate-900" id="kpiTotalTasks">0</div>
+        <p class="text-[11px] text-slate-400 mt-1" id="kpiCompletedText">เสร็จสมบูรณ์ 0 รายการ</p>
+      </div>
+
+      <div class="glass-card rounded-xl p-4">
+        <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
+          <span>กำลังดำเนินการ</span>
+          <i data-lucide="loader" class="w-4 h-4 text-amber-500"></i>
+        </div>
+        <div class="text-2xl font-bold text-slate-900" id="kpiInProgress">0</div>
+        <p class="text-[11px] text-slate-400 mt-1">กำลังติดตามหน้างาน</p>
+      </div>
+
+      <div class="glass-card rounded-xl p-4">
+        <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
+          <span>กำลังพลฝ่าย</span>
+          <i data-lucide="users" class="w-4 h-4 text-indigo-600"></i>
+        </div>
+        <div class="text-2xl font-bold text-slate-900">6 คน</div>
+        <p class="text-[11px] text-slate-400 mt-1">ระบบหมุนเวียน (Pool System)</p>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+      <div class="flex space-x-1.5 bg-slate-200/70 p-1 rounded-xl overflow-x-auto">
+        <button onclick="switchTab('projects')" id="tab-projects" class="tab-active px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center space-x-1.5 whitespace-nowrap">
+          <i data-lucide="folder-tree" class="w-4 h-4"></i>
+          <span>โครงสร้างงาน (เจาะลึก)</span>
+        </button>
+        <button onclick="switchTab('calendar')" id="tab-calendar" class="text-slate-600 hover:text-slate-900 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center space-x-1.5 whitespace-nowrap">
+          <i data-lucide="calendar" class="w-4 h-4"></i>
+          <span>ปฏิทิน & ไทม์ไลน์</span>
+        </button>
+        <button onclick="switchTab('scope')" id="tab-scope" class="text-slate-600 hover:text-slate-900 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center space-x-1.5 whitespace-nowrap">
+          <i data-lucide="book-open" class="w-4 h-4"></i>
+          <span>ขอบเขตงาน & คู่มือ</span>
+        </button>
+      </div>
+
+      <div id="adminControls" class="hidden items-center space-x-2">
+        <button onclick="openNewTaskModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-medium px-3.5 py-2 rounded-lg shadow-sm transition flex items-center space-x-1.5">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>เพิ่มงานย่อยใหม่</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- VIEW 1: Hierarchical Projects & Drill-down -->
+    <section id="view-projects" class="space-y-4">
+      <!-- Breadcrumb Navigation -->
+      <div class="flex items-center justify-between bg-white px-4 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm">
+        <div class="flex items-center space-x-2 text-slate-600 overflow-x-auto" id="breadcrumb">
+          <button onclick="selectCategory(null)" class="font-semibold text-slate-900 hover:text-emerald-600 flex items-center space-x-1">
+            <i data-lucide="home" class="w-3.5 h-3.5"></i>
+            <span>หมวดหมู่งานหลักทั้งหมด</span>
+          </button>
+        </div>
+        <span class="text-[11px] text-slate-400 hidden sm:inline">คลิกที่การ์ดเพื่อเปิดดูรายละเอียดด้านใน</span>
+      </div>
+
+      <!-- Dynamic Content Container -->
+      <div id="hierarchyContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+    <!-- VIEW 2: Calendar & Timeline -->
+    <section id="view-calendar" class="hidden space-y-4">
+      <div class="glass-card rounded-xl p-5">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">แผนการดำเนินงานและกำหนดการสำคัญ (Master Timeline)</h2>
+            <p class="text-xs text-slate-500">สถานที่จัดค่าย: โรงเรียนบรรหารแจ่มใสวิทยา 3 อ.ด่านช้าง จ.สุพรรณบุรี</p>
+          </div>
+          <span class="text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-md">
+            ระยะเวลาค่าย 12 วัน
+          </span>
+        </div>
+
+        <div class="relative border-l-2 border-slate-200 ml-3 space-y-6 py-2" id="timelineList">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: Scope & Wiki -->
+    <section id="view-scope" class="hidden grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="glass-card rounded-xl p-5 space-y-3">
+        <div class="flex items-center space-x-2 text-emerald-700">
+          <i data-lucide="map-pin" class="w-5 h-5"></i>
+          <h3 class="font-bold text-slate-900">ขอบเขตงานสายสถานที่ (Site Operations)</h3>
+        </div>
+        <ul class="text-xs sm:text-sm text-slate-600 space-y-2 list-disc pl-5">
+          <li>สำรวจและรวบรวมความต้องการใช้พื้นที่จากทั้ง 7 ฝ่ายของค่าย</li>
+          <li>จัดทำผังแบ่งโซน (Zone Layout): หอประชุม, ห้องเรียน, โรงอาหาร, จุดปฐมพยาบาล และพื้นที่พักผ่อน</li>
+          <li>ตรวจสอบความปลอดภัย ระบบไฟฟ้า เต้ารับ และจุดเสี่ยงภายในโรงเรียนบรรหารแจ่มใสวิทยา 3</li>
+          <li>บริหารจัดการอุปกรณ์กลาง การขนย้าย และการจัดเตรียมสถานที่ก่อน-หลังจบกิจกรรม</li>
+        </ul>
+      </div>
+
+      <div class="glass-card rounded-xl p-5 space-y-3">
+        <div class="flex items-center space-x-2 text-blue-700">
+          <i data-lucide="speaker" class="w-5 h-5"></i>
+          <h3 class="font-bold text-slate-900">ขอบเขตงานสายโสตทัศนูปกรณ์ (Audio & Visual)</h3>
+        </div>
+        <ul class="text-xs sm:text-sm text-slate-600 space-y-2 list-disc pl-5">
+          <li>วางระบบเครื่องเสียง ไมโครโฟน และลำโพงสำหรับหอประชุมกลางและฐานกิจกรรม</li>
+          <li>ตรวจสอบความพร้อมของโปรเจกเตอร์ จอภาพ และสายสัญญาณเชื่อมต่อต่างๆ</li>
+          <li>จัดตารางเวรประจำจุดควบคุมเสียง (Sound Control) ตลอดช่วงค่าย 19–30 พ.ค. 2570</li>
+          <li>แก้ไขปัญหาเฉพาะหน้าด้านระบบภาพและเสียงร่วมกับฝ่ายกิจกรรมและพิธีการ</li>
+        </ul>
+      </div>
+
+      <div class="glass-card rounded-xl p-5 space-y-3 md:col-span-2 bg-slate-900 text-white border-slate-800">
+        <div class="flex items-center space-x-2 text-emerald-400">
+          <i data-lucide="users" class="w-5 h-5"></i>
+          <h3 class="font-bold">กติกาการทำงานแบบ Pool System (ทีมงาน 6 คน)</h3>
+        </div>
+        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+          เนื่องจากหน้างานมีความแรนดอมสูง ฝ่ายเราไม่แบ่งหน้าที่ตายตัว แต่ใช้ระบบ <strong>"กระดานหยิบงานกลาง"</strong> ใครสะดวกหรือรับผิดชอบงานย่อยชิ้นไหน ให้ปลดล็อกโหมดทีมงานแล้วใส่ชื่อตัวเองในช่องผู้รับผิดชอบ พร้อมแปะลิงก์ Google Sheets / เอกสารของงานนั้นไว้ในระบบเสมอเพื่อป้องกันข้อมูลตกหล่น
+        </p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal: Sub-task Detail Drawer/Popup -->
+  <div id="detailModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 space-y-4">
+      <div class="flex items-start justify-between">
+        <div>
+          <span id="modalCategoryBadge" class="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-100 text-slate-600">หมวดหมู่</span>
+          <h3 id="modalTitle" class="text-lg font-bold text-slate-900 mt-1">ชื่องานย่อย</h3>
+        </div>
+        <button onclick="closeDetailModal()" class="text-slate-400 hover:text-slate-600 p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs sm:text-sm">
+        <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200/80">
+          <p class="text-xs font-semibold text-slate-500 mb-1">รายละเอียดการดำเนินงาน</p>
+          <p id="modalDesc" class="text-slate-700 leading-relaxed"></p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+            <p class="text-xs text-slate-500">ผู้รับผิดชอบปัจจุบัน</p>
+            <p id="modalAssignee" class="font-semibold text-slate-900 mt-0.5">-</p>
+          </div>
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+            <p class="text-xs text-slate-500">ความคืบหน้า</p>
+            <p id="modalProgressText" class="font-semibold text-emerald-600 mt-0.5">0%</p>
+          </div>
+        </div>
+
+        <!-- External Link Button -->
+        <div id="modalLinkBox" class="pt-1">
+          <a id="modalExternalLink" href="#" target="_blank" rel="noopener noreferrer" class="w-full flex items-center justify-center space-x-2 bg-slate-900 hover:bg-slate-800 text-white font-medium py-2.5 px-4 rounded-xl transition">
+            <i data-lucide="external-link" class="w-4 h-4"></i>
+            <span>เปิดดูเอกสาร / ตารางข้อมูลต้นทาง (Google Sheets)</span>
+          </a>
+        </div>
+
+        <!-- Admin Quick Edit inside Modal -->
+        <div id="modalAdminEdit" class="hidden pt-3 border-t border-slate-200 space-y-3">
+          <p class="text-xs font-bold text-amber-700 flex items-center space-x-1">
+            <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+            <span>อัปเดตสถานะงานนี้ (เฉพาะทีมงาน)</span>
+          </p>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-[11px] text-slate-500">ผู้รับผิดชอบ (หยิบงาน)</label>
+              <input type="text" id="editAssignee" class="w-full mt-1 px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs" placeholder="ระบุชื่อเล่น">
+            </div>
+            <div>
+              <label class="text-[11px] text-slate-500">ความคืบหน้า (%)</label>
+              <input type="number" id="editProgress" min="0" max="100" class="w-full mt-1 px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs">
+            </div>
+          </div>
+          <div>
+            <label class="text-[11px] text-slate-500">ลิงก์เอกสาร / Google Sheets (ถ้ามี)</label>
+            <input type="url" id="editLink" class="w-full mt-1 px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs" placeholder="https://docs.google.com/...">
+          </div>
+          <div class="flex justify-between pt-1">
+            <button onclick="deleteCurrentTask()" class="text-xs text-red-600 hover:underline">ลบงานนี้</button>
+            <button onclick="saveTaskEdit()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium px-4 py-2 rounded-lg">บันทึกการอัปเดต</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Admin Passcode -->
+  <div id="adminModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200 space-y-4">
+      <h3 class="text-base font-bold text-slate-900">ยืนยันตัวตนทีมงาน (6 คน)</h3>
+      <p class="text-xs text-slate-500">กรอกรหัสผ่านของฝ่ายเพื่อเปิดสิทธิ์เพิ่มงานและอัปเดตสถานะ (รหัสเริ่มต้น: 1930)</p>
+      <input type="password" id="passcodeInput" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:border-emerald-500" placeholder="รหัสผ่าน 4 หลัก">
+      <div class="flex justify-end space-x-2">
+        <button onclick="toggleAdminModal()" class="px-3 py-1.5 text-xs text-slate-600 hover:bg-slate-100 rounded-lg">ยกเลิก</button>
+        <button onclick="verifyPasscode()" class="px-4 py-1.5 text-xs font-medium bg-slate-900 text-white rounded-lg hover:bg-slate-800">ยืนยัน</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Add New Sub-Task -->
+  <div id="newTaskModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">เพิ่มรายการงานย่อยใหม่</h3>
+        <button onclick="closeNewTaskModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="font-medium text-slate-700">เลือกหมวดหมู่งานหลัก (โฟลเดอร์ใหญ่)</label>
+          <select id="newCatId" class="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg bg-white"></select>
+        </div>
+        <div>
+          <label class="font-medium text-slate-700">ชื่องานย่อย</label>
+          <input type="text" id="newTitle" class="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg" placeholder="เช่น เช็กจำนวนไมค์ลอยในหอประชุม">
+        </div>
+        <div>
+          <label class="font-medium text-slate-700">รายละเอียดงาน</label>
+          <textarea id="newDesc" rows="3" class="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg" placeholder="อธิบายสิ่งที่ต้องทำหรือข้อควรระวัง..."></textarea>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="font-medium text-slate-700">ผู้รับผิดชอบ (ถ้ามี)</label>
+            <input type="text" id="newAssignee" class="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg" placeholder="เว้นว่างได้ (Pool)">
+          </div>
+          <div>
+            <label class="font-medium text-slate-700">ความคืบหน้าเริ่มต้น (%)</label>
+            <input type="number" id="newProgress" value="0" min="0" max="100" class="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg">
+          </div>
+        </div>
+        <div>
+          <label class="font-medium text-slate-700">ลิงก์เอกสาร / Google Sheets (ถ้ามี)</label>
+          <input type="url" id="newLink" class="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg" placeholder="https://docs.google.com/...">
+        </div>
+      </div>
+      <div class="flex justify-end space-x-2 pt-2">
+        <button onclick="closeNewTaskModal()" class="px-3 py-2 text-xs text-slate-600 hover:bg-slate-100 rounded-lg">ยกเลิก</button>
+        <button onclick="createNewTask()" class="px-4 py-2 text-xs font-medium bg-emerald-600 text-white rounded-lg hover:bg-emerald-700">สร้างรายการงาน</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Initial Enterprise Data Structure
+    const defaultData = {
+      categories: [
+        {
+          id: "cat-pr",
+          code: "DIV-01",
+          title: "งานสำรวจสถานที่ & ประสานงานฝ่าย (PR & Survey)",
+          desc: "รวบรวมความต้องการใช้ห้อง อุปกรณ์ไฟฟ้า และข้อกังวลจากทั้ง 7 ฝ่ายของค่าย",
+          icon: "clipboard-list"
+        },
+        {
+          id: "cat-av",
+          code: "DIV-02",
+          title: "งานระบบโสตทัศนูปกรณ์ & เครื่องเสียง (Audio & Visual)",
+          desc: "วางระบบเสียง ไมโครโฟน โปรเจกเตอร์ และคิวควบคุมเสียงตลอด 12 วัน",
+          icon: "volume-2"
+        },
+        {
+          id: "cat-layout",
+          code: "DIV-03",
+          title: "งานผังสถานที่ & ความปลอดภัย (Site Layout & Safety)",
+          desc: "จัดโซนพื้นที่ รร.บรรหารแจ่มใสวิทยา 3 จุดปฐมพยาบาล และแผนรองรับเหตุฉุกเฉิน",
+          icon: "map"
+        },
+        {
+          id: "cat-logistics",
+          code: "DIV-04",
+          title: "งานอุปกรณ์กลาง & โลจิสติกส์ (Equipment & Logistics)",
+          desc: "เช็กลิสต์เบิก-ยืมอุปกรณ์ การขนส่งไป-กลับ จ.สุพรรณบุรี และจุดจัดเก็บ",
+          icon: "package"
+        }
+      ],
+      tasks: [
+        {
+          id: "t-1",
+          catId: "cat-pr",
+          title: "แบบฟอร์มสำรวจความต้องการพื้นที่ 7 ฝ่าย (Master Survey)",
+          desc: "รวบรวมข้อมูลจากฝ่ายวิชาการ, กิจกรรมฯ, ปฏิคมฯ, กิจการน้องค่าย, ทะเบียนฯ, สวัสดิการ และสถานที่ฯ เรียบร้อยแล้ว กดปุ่มด้านล่างเพื่อเปิดดูตารางแยกตามฝ่ายและโซนพื้นที่ใน Google Sheets",
+          assignee: "เป้อ (Head)",
+          progress: 85,
+          link: "https://docs.google.com/spreadsheets/d/1OC4NLYXjkLZpnqCHxYouG-AlOmw6xw374Apnj_udnDc/edit?usp=drivesdk"
+        },
+        {
+          id: "t-2",
+          catId: "cat-pr",
+          title: "สรุปจุดเสี่ยงและความปลอดภัยตามข้อกังวลของแต่ละฝ่าย",
+          desc: "ตรวจสอบจุดอับสายตา ระบบปลั๊กไฟ และพัดลมในห้องเรียนและหอประชุมใหญ่ตามที่แต่ละฝ่ายแจ้งเข้ามา",
+          assignee: "ยังไม่ระบุ (รอหยิบงาน)",
+          progress: 30,
+          link: "https://docs.google.com/spreadsheets/d/1OC4NLYXjkLZpnqCHxYouG-AlOmw6xw374Apnj_udnDc/edit?usp=drivesdk"
+        },
+        {
+          id: "t-3",
+          catId: "cat-av",
+          title: "เช็กสเปกเครื่องเสียงและโปรเจกเตอร์ของโรงเรียน",
+          desc: "ตรวจสอบจำนวนไมโครโฟน ลำโพง และพอร์ตเชื่อมต่อ (HDMI/VGA) ของหอประชุมใหญ่ รร.บรรหารแจ่มใสวิทยา 3",
+          assignee: "ยังไม่ระบุ (รอหยิบงาน)",
+          progress: 10,
+          link: ""
+        },
+        {
+          id: "t-4",
+          catId: "cat-layout",
+          title: "ร่างแผนผังการใช้ห้องเรียนและหอประชุม (Zone Mapping)",
+          desc: "จัดสรรห้องพัก ห้องประชุม และจุดตั้งกองอำนวยการให้สอดคล้องกับตารางกิจกรรม 19–30 พ.ค.",
+          assignee: "ยังไม่ระบุ (รอหยิบงาน)",
+          progress: 15,
+          link: ""
+        },
+        {
+          id: "t-5",
+          catId: "cat-logistics",
+          title: "ทำบัญชีรายการอุปกรณ์กลางที่ต้องขนย้ายจากจุฬาฯ",
+          desc: "รวบรวมรายการปลั๊กพ่วง สายสัญญาณ และอุปกรณ์ฉุกเฉินที่ต้องเตรียมไปเพิ่มเติม",
+          assignee: "ยังไม่ระบุ (รอหยิบงาน)",
+          progress: 0,
+          link: ""
+        }
+      ],
+      timeline: [
+        { date: "ธ.ค. 2569 – ม.ค. 2570", title: "เฟส 1: รวบรวมความต้องการและวิเคราะห์ข้อมูลสำรวจ", desc: "สรุปข้อมูลจากแบบฟอร์ม 7 ฝ่าย และวางโครงสร้างระบบงานของฝ่ายสถานที่และโสตฯ", status: "active" },
+        { date: "ก.พ. – มี.ค. 2570", title: "เฟส 2: ลงพื้นที่สำรวจจริง & จัดทำผังโซน", desc: "วัดขนาดพื้นที่ เช็กจุดปลั๊กไฟ เครื่องเสียงโรงเรียน และสรุปผังค่ายร่วมกับเฮดทุกฝ่าย", status: "upcoming" },
+        { date: "เม.ย. – ต้น พ.ค. 2570", title: "เฟส 3: จัดหาอุปกรณ์ & ซ้อมรันคิวโสตฯ", desc: "เบิกยืมอุปกรณ์ ทดสอบระบบเสียง และจัดตารางเวรทีมงาน 6 คน", status: "upcoming" },
+        { date: "19 – 30 พ.ค. 2570", title: "เฟส 4: ปฏิบัติงานหน้างานค่ายรากแก้ว (12 วัน)", desc: "ดูแลความเรียบร้อยสถานที่และควบคุมระบบโสตฯ ณ รร.บรรหารแจ่มใสวิทยา 3 จ.สุพรรณบุรี", status: "highlight" }
+      ]
+    };
+
+    let appData = JSON.parse(localStorage.getItem('rakkaew_ops_data')) || defaultData;
+    let currentCategoryId = null;
+    let selectedTaskId = null;
+    let isAdmin = false;
+    const ADMIN_PASSCODE = "1930";
+
+    function saveData() {
+      localStorage.setItem('rakkaew_ops_data', JSON.stringify(appData));
+      renderAll();
+    }
+
+    function renderAll() {
+      updateKPIs();
+      renderHierarchy();
+      renderTimeline();
+      lucide.createIcons();
+    }
+
+    function updateKPIs() {
+      const total = appData.tasks.length;
+      const completed = appData.tasks.filter(t => t.progress === 100).length;
+      const inProgress = appData.tasks.filter(t => t.progress > 0 && t.progress < 100).length;
+      const avgProgress = total === 0 ? 0 : Math.round(appData.tasks.reduce((sum, t) => sum + Number(t.progress), 0) / total);
+
+      document.getElementById('kpiOverall').innerText = `${avgProgress}%`;
+      document.getElementById('kpiOverallBar').style.width = `${avgProgress}%`;
+      document.getElementById('kpiTotalTasks').innerText = total;
+      document.getElementById('kpiCompletedText').innerText = `เสร็จสมบูรณ์ ${completed} รายการ`;
+      document.getElementById('kpiInProgress').innerText = inProgress;
+    }
+
+    function selectCategory(catId) {
+      currentCategoryId = catId;
+      renderHierarchy();
+      lucide.createIcons();
+    }
+
+    function renderHierarchy() {
+      const container = document.getElementById('hierarchyContainer');
+      const breadcrumb = document.getElementById('breadcrumb');
+
+      if (!currentCategoryId) {
+        // Level 1: Show Main Categories (Folders)
+        breadcrumb.innerHTML = `
+          <span class="font-semibold text-slate-900 flex items-center space-x-1">
+            <i data-lucide="home" class="w-3.5 h-3.5 text-emerald-600"></i>
+            <span>หมวดหมู่งานหลักทั้งหมด (${appData.categories.length} หมวด)</span>
+          </span>
+        `;
+
+        container.innerHTML = appData.categories.map(cat => {
+          const catTasks = appData.tasks.filter(t => t.catId === cat.id);
+          const catProgress = catTasks.length === 0 ? 0 : Math.round(catTasks.reduce((s, t) => s + Number(t.progress), 0) / catTasks.length);
+
+          return `
+            <div onclick="selectCategory('${cat.id}')" class="glass-card rounded-xl p-5 hover:border-emerald-500/60 hover:shadow-md transition cursor-pointer group flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-3">
+                  <span class="text-[11px] font-bold tracking-wider px-2.5 py-0.5 rounded bg-slate-100 text-slate-600 group-hover:bg-emerald-50 group-hover:text-emerald-700 transition">
+                    ${cat.code}
+                  </span>
+                  <span class="text-xs font-semibold text-slate-500">${catTasks.length} งานย่อย</span>
+                </div>
+                <div class="flex items-start space-x-3">
+                  <div class="p-2.5 rounded-lg bg-slate-900 text-white group-hover:bg-emerald-600 transition shrink-0">
+                    <i data-lucide="${cat.icon}" class="w-5 h-5"></i>
+                  </div>
+                  <div>
+                    <h3 class="font-bold text-slate-900 text-sm sm:text-base group-hover:text-emerald-700 transition">${cat.title}</h3>
+                    <p class="text-xs text-slate-500 mt-1 line-clamp-2">${cat.desc}</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mt-5 pt-3 border-t border-slate-100">
+                <div class="flex justify-between text-xs mb-1.5">
+                  <span class="text-slate-500 font-medium">ความคืบหน้าหมวดนี้</span>
+                  <span class="font-bold text-slate-900">${catProgress}%</span>
+                </div>
+                <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                  <div class="bg-emerald-600 h-full rounded-full transition-all duration-500" style="width: ${catProgress}%"></div>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } else {
+        // Level 2: Show Sub-tasks inside selected Category
+        const cat = appData.categories.find(c => c.id === currentCategoryId);
+        const catTasks = appData.tasks.filter(t => t.catId === currentCategoryId);
+
+        breadcrumb.innerHTML = `
+          <button onclick="selectCategory(null)" class="text-slate-500 hover:text-emerald-600 flex items-center space-x-1 transition">
+            <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+            <span>กลับไปหน้าหมวดหลัก</span>
+          </button>
+          <span class="text-slate-300">/</span>
+          <span class="font-semibold text-slate-900 truncate">${cat.title}</span>
+        `;
+
+        if (catTasks.length === 0) {
+          container.innerHTML = `<div class="col-span-2 text-center py-12 text-slate-400 text-sm">ยังไม่มีรายการงานย่อยในหมวดนี้</div>`;
+          return;
+        }
+
+        container.innerHTML = catTasks.map(task => {
+          const statusBadge = task.progress === 100
+            ? `<span class="text-[11px] font-medium px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">เสร็จสมบูรณ์</span>`
+            : task.progress > 0
+              ? `<span class="text-[11px] font-medium px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">กำลังดำเนินการ</span>`
+              : `<span class="text-[11px] font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-600">รอดำเนินการ</span>`;
+
+          return `
+            <div onclick="openDetailModal('${task.id}')" class="glass-card rounded-xl p-5 hover:border-slate-400 transition cursor-pointer flex flex-col justify-between space-y-4">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  ${statusBadge}
+                  ${task.link ? `<span class="text-[11px] text-blue-600 flex items-center space-x-1 font-medium"><i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i><span>มีไฟล์แนบ</span></span>` : ''}
+                </div>
+                <h4 class="font-bold text-slate-900 text-sm sm:text-base">${task.title}</h4>
+                <p class="text-xs text-slate-500 mt-1.5 line-clamp-2">${task.desc}</p>
+              </div>
+
+              <div class="space-y-2 pt-2 border-t border-slate-100">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="text-slate-500 flex items-center space-x-1">
+                    <i data-lucide="user" class="w-3.5 h-3.5"></i>
+                    <span>${task.assignee}</span>
+                  </span>
+                  <span class="font-bold text-slate-900">${task.progress}%</span>
+                </div>
+                <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+                  <div class="bg-slate-900 h-full rounded-full" style="width: ${task.progress}%"></div>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function renderTimeline() {
+      const list = document.getElementById('timelineList');
+      list.innerHTML = appData.timeline.map(item => {
+        const dotColor = item.status === 'active' ? 'bg-emerald-500 ring-4 ring-emerald-100'
+          : item.status === 'highlight' ? 'bg-amber-500 ring-4 ring-amber-100'
+          : 'bg-slate-300';
+        return `
+          <div class="relative pl-6">
+            <span class="absolute -left-[9px] top-1 w-4 h-4 rounded-full ${dotColor}"></span>
+            <span class="text-xs font-bold text-emerald-700">${item.date}</span>
+            <h4 class="text-sm font-bold text-slate-900 mt-0.5">${item.title}</h4>
+            <p class="text-xs text-slate-500 mt-1">${item.desc}</p>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function switchTab(tabName) {
+      ['projects', 'calendar', 'scope'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.add('hidden');
+        const btn = document.getElementById(`tab-${t}`);
+        btn.classList.remove('tab-active');
+        btn.classList.add('text-slate-600');
+      });
+      document.getElementById(`view-${tabName}`).classList.remove('hidden');
+      const activeBtn = document.getElementById(`tab-${tabName}`);
+      activeBtn.classList.add('tab-active');
+      activeBtn.classList.remove('text-slate-600');
+    }
+
+    // Detail Modal (Level 3 Drill-down)
+    function openDetailModal(taskId) {
+      selectedTaskId = taskId;
+      const task = appData.tasks.find(t => t.id === taskId);
+      const cat = appData.categories.find(c => c.id === task.catId);
+
+      document.getElementById('modalCategoryBadge').innerText = cat ? cat.code : 'TASK';
+      document.getElementById('modalTitle').innerText = task.title;
+      document.getElementById('modalDesc').innerText = task.desc;
+      document.getElementById('modalAssignee').innerText = task.assignee;
+      document.getElementById('modalProgressText').innerText = `${task.progress}%`;
+
+      const linkBox = document.getElementById('modalLinkBox');
+      const linkBtn = document.getElementById('modalExternalLink');
+      if (task.link && task.link.trim() !== "") {
+        linkBox.classList.remove('hidden');
+        linkBtn.href = task.link;
+      } else {
+        linkBox.classList.add('hidden');
+      }
+
+      if (isAdmin) {
+        document.getElementById('modalAdminEdit').classList.remove('hidden');
+        document.getElementById('editAssignee').value = task.assignee;
+        document.getElementById('editProgress').value = task.progress;
+        document.getElementById('editLink').value = task.link || "";
+      } else {
+        document.getElementById('modalAdminEdit').classList.add('hidden');
+      }
+
+      const modal = document.getElementById('detailModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeDetailModal() {
+      const modal = document.getElementById('detailModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveTaskEdit() {
+      const task = appData.tasks.find(t => t.id === selectedTaskId);
+      if (task) {
+        task.assignee = document.getElementById('editAssignee').value || "ยังไม่ระบุ";
+        task.progress = Math.min(100, Math.max(0, Number(document.getElementById('editProgress').value)));
+        task.link = document.getElementById('editLink').value.trim();
+        saveData();
+        closeDetailModal();
+      }
+    }
+
+    function deleteCurrentTask() {
+      if (confirm("ยืนยันการลบรายการงานย่อยนี้?")) {
+        appData.tasks = appData.tasks.filter(t => t.id !== selectedTaskId);
+        saveData();
+        closeDetailModal();
+      }
+    }
+
+    // Admin Auth
+    function toggleAdminModal() {
+      if (isAdmin) {
+        isAdmin = false;
+        document.getElementById('adminBadge').classList.add('hidden');
+        document.getElementById('adminControls').classList.add('hidden');
+        document.getElementById('authBtnText').innerText = "ปลดล็อกทีมงาน";
+        return;
+      }
+      const modal = document.getElementById('adminModal');
+      modal.classList.toggle('hidden');
+      modal.classList.toggle('flex');
+    }
+
+    function verifyPasscode() {
+      const input = document.getElementById('passcodeInput').value;
+      if (input === ADMIN_PASSCODE) {
+        isAdmin = true;
+        document.getElementById('passcodeInput').value = "";
+        toggleAdminModal();
+        document.getElementById('adminBadge').classList.remove('hidden');
+        document.getElementById('adminBadge').classList.add('flex');
+        document.getElementById('adminControls').classList.remove('hidden');
+        document.getElementById('adminControls').classList.add('flex');
+        document.getElementById('authBtnText').innerText = "ออกจากโหมดแก้ไข";
+      } else {
+        alert("รหัสผ่านไม่ถูกต้องครับ");
+      }
+    }
+
+    // Add New Task
+    function openNewTaskModal() {
+      const select = document.getElementById('newCatId');
+      select.innerHTML = appData.categories.map(c => `<option value="${c.id}">${c.title}</option>`).join('');
+      if (currentCategoryId) select.value = currentCategoryId;
+      const modal = document.getElementById('newTaskModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeNewTaskModal() {
+      const modal = document.getElementById('newTaskModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function createNewTask() {
+      const title = document.getElementById('newTitle').value.trim();
+      if (!title) return alert("กรุณากรอกชื่องานย่อยครับ");
+
+      const newTask = {
+        id: "t-" + Date.now(),
+        catId: document.getElementById('newCatId').value,
+        title: title,
+        desc: document.getElementById('newDesc').value.trim() || "ไม่มีรายละเอียดเพิ่มเติม",
+        assignee: document.getElementById('newAssignee').value.trim() || "ยังไม่ระบุ (รอหยิบงาน)",
+        progress: Math.min(100, Math.max(0, Number(document.getElementById('newProgress').value))),
+        link: document.getElementById('newLink').value.trim()
+      };
+
+      appData.tasks.push(newTask);
+      saveData();
+      closeNewTaskModal();
+      document.getElementById('newTitle').value = "";
+      document.getElementById('newDesc').value = "";
+      document.getElementById('newLink').value = "";
+    }
+
+    // Initialize
+    renderAll();
+  </script>
+</body>
+</html>

@@ -664,6 +664,23 @@
     }
 
     // Calendar & Planner Functions
+        function initCalendarSelectors() {
+      const mSelect = document.getElementById('calMonthSelect');
+      if (mSelect && mSelect.options.length === 0) {
+        mSelect.innerHTML = thaiMonths.map((m, idx) => `<option value="${idx}">${m}</option>`).join('');
+      }
+      if (mSelect) mSelect.value = viewMonth;
+      const ySelect = document.getElementById('calYearSelect');
+      if (ySelect) ySelect.value = viewYear;
+    }
+
+    function handleMonthYearChange() {
+      viewMonth = Number(document.getElementById('calMonthSelect').value);
+      viewYear = Number(document.getElementById('calYearSelect').value);
+      renderCalendar();
+      lucide.createIcons();
+    }
+
     function changeMonth(delta) {
       viewMonth += delta;
       if (viewMonth > 11) { viewMonth = 0; viewYear++; }
@@ -680,10 +697,7 @@
     }
 
     function renderCalendar() {
-      document.getElementById('calMonthYear').innerText = `${thaiMonths[viewMonth]} ${viewYear + 543}`;
-      const grid = document.getElementById('calendarGrid');
-      const firstDay = new Date(viewYear, viewMonth, 1).getDay();
-      const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+      initCalendarSelectors();
 
       let cells = '';
       for (let i = 0; i < firstDay; i++) {

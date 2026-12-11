@@ -1,98 +1,67 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-import { firebaseConfig, APP_CONFIG, defaultData } from "./config.js";
+/* =====================================================================
+   RAKKAEW-OPS : GLOBAL STATE & DATA ENGINE
+   ดึงเดือน/ปีปัจจุบันเป็นค่าเริ่มต้นของปฏิทิน + รองรับโหมดกรองรายการย้อนหลัง
+   ===================================================================== */
 
-// เริ่มต้นเชื่อมต่อ Firebase
-const app = initializeApp(firebaseConfig);
-const db = getDatabase(app);
-const rootRef = ref(db, APP_CONFIG.dbRootPath);
+const NOW_INIT = new Date();
 
-// สถานะกลางของแอปพลิเคชัน (Central State)
-export const state = {
-  appData: JSON.parse(JSON.stringify(defaultData)),
-  currentCategoryId: null,
-  selectedTaskId: null,
-  selectedEventId: null,
-  selectedQuickLinkId: null,
-  taskStatusFilter: "all",
-  isAdmin: false,
-  viewYear: 2027,
-  viewMonth: 4 // เดือนพฤษภาคม (เริ่มนับจาก 0)
+let appState = {
+  isAuthenticated: false,
+  currentTab: "tasks",         // 'tasks' | 'calendar' | 'links' | 'scope'
+  taskFilter: "all",           // 'all' | 'pool' | 'in_progress' | 'done'
+  searchQuery: "",
+  expandedCategories: {},      // เก็บสถานะเปิด/ปิดการ์ดหมวดหมู่ DIV-01..04
+  calendarMonth: NOW_INIT.getMonth(),      // เริ่มที่เดือนปัจจุบัน (0-11)
+  calendarYear: NOW_INIT.getFullYear(),    // เริ่มที่ปี ค.ศ. ปัจจุบัน
+  plannerViewMode: "upcoming", // 'upcoming' (วันนี้และอนาคต) | 'past' (ที่ผ่านมาแล้ว)
+  tasks: [],
+  events: [],
+  links: [],
+  scopes: [],
+  members: [],
+  isFirebaseReady: false
 };
 
-// อัปเดตป้ายสถานะการซิงก์มุมซ้ายบน
-export function setSyncStatus(status, customMessage = "") {
-  const badge = document.getElementById("syncStatusBadge");
-  if (!badge) return;
-
-  if (status === "synced") {
-    badge.className = "inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-medium px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-200 border border-emerald-400/35";
-    badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span>Cloud Synced</span>`;
-  } else if (status === "saving") {
-    badge.className = "inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-medium px-2 py-0.5 rounded bg-amber-500/25 text-amber-200 border border-amber-400/40";
-    badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-300 animate-ping"></span><span>Saving...</span>`;
-  } else {
-    const label = customMessage || "Sync Error (เช็ก Rules/เน็ต)";
-    badge.className = "inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-medium px-2 py-0.5 rounded bg-red-500/25 text-red-200 border border-red-400/40";
-    badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-red-400"></span><span>${label}</span>`;
-  }
+// ฟังก์ชันช่วยเหลือสำหรับแปลงวันที่โดยตัดเวลา (เปรียบเทียบระดับวันได้แม่นยำ)
+function normalizeDateOnly(dateInput) {
+  if (!dateInput) return null;
+  const d = new Date(dateInput);
+  if (isNaN(d.getTime())) return null;
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
 }
 
-// บันทึกข้อมูลทั้งหมดขึ้น Firebase Realtime Database
-export function saveData() {
-  setSyncStatus("saving");
-  return set(rootRef, {
-    categories: state.appData.categories || [],
-    tasks: state.appData.tasks || [],
-    events: state.appData.events || [],
-    quickLinks: state.appData.quickLinks || []
-  })
-    .then(() => {
-      setSyncStatus("synced");
-    })
-    .catch((err) => {
-      console.error("Firebase save error:", err);
-      const isPermissionDenied = err?.code === "PERMISSION_DENIED" || String(err).includes("Permission denied");
-      setSyncStatus("error", isPermissionDenied ? "Rules หมดอายุ (ถูกบล็อก)" : "บันทึกไม่สำเร็จ");
-      alert(
-        isPermissionDenied
-          ? "Firebase บล็อกการบันทึกข้อมูล (Rules หมดอายุ) กรุณาเข้าไปตั้งค่า .read และ .write เป็น true ใน Firebase Console ครับ"
-          : "ไม่สามารถบันทึกข้อมูลขึ้น Firebase ได้ กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ตครับ"
-      );
-    });
+// คำนวณจำนวนวันที่เหลือจากวันนี้ (0 = วันนี้, 1 = พรุ่งนี้, < 0 = ผ่านไปแล้ว)
+function getDaysDiffFromToday(dateStr) {
+  const target = normalizeDateOnly(dateStr);
+  if (!target) return null;
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const diffMs = target.getTime() - today.getTime();
+  return Math.round(diffMs / (1000 * 60 * 60 * 24));
 }
 
-// รับข้อมูลแบบ Real-time จาก Firebase
-export function initRealtimeSync(onDataUpdated) {
-  onValue(
-    rootRef,
-    (snapshot) => {
-      const val = snapshot.val();
-      if (!val) {
-        // กรณียังไม่มีข้อมูลในฐานข้อมูล ให้สร้างค่าเริ่มต้นขึ้นไปทันที
-        saveData();
-      } else {
-        state.appData.categories = val.categories ? Object.values(val.categories) : defaultData.categories;
-        state.appData.tasks = val.tasks ? Object.values(val.tasks) : [];
-        state.appData.events = val.events ? Object.values(val.events) : [];
+// แปลงวันที่เป็นรูปแบบภาษาไทย (พ.ศ.)
+function formatThaiDate(dateStr, includeYear = true) {
+  const d = normalizeDateOnly(dateStr);
+  if (!d) return dateStr || "-";
+  const months = [
+    "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน",
+    "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"
+  ];
+  const thaiYear = d.getFullYear() + 543;
+  return includeYear
+    ? `${d.getDate()} ${months[d.getMonth()]} ${thaiYear}`
+    : `${d.getDate()} ${months[d.getMonth()]}`;
+}
 
-        if (val.quickLinks !== undefined) {
-          state.appData.quickLinks = Object.values(val.quickLinks);
-        } else {
-          state.appData.quickLinks = defaultData.quickLinks || [];
-          saveData();
-        }
-
-        setSyncStatus("synced");
-        if (typeof onDataUpdated === "function") {
-          onDataUpdated();
-        }
-      }
-    },
-    (error) => {
-      console.error("Firebase sync error:", error);
-      const isPermissionDenied = error?.code === "PERMISSION_DENIED" || String(error).includes("Permission denied");
-      setSyncStatus("error", isPermissionDenied ? "Rules หมดอายุ (อ่านไม่ได้)" : "เชื่อมต่อ Firebase ไม่สำเร็จ");
-    }
-  );
+// แปลงวันที่เป็นรูปแบบย่อสำหรับแถบประกาศ (เช่น [9 ม.ค. 70])
+function formatShortThaiDate(dateStr) {
+  const d = normalizeDateOnly(dateStr);
+  if (!d) return "";
+  const shortMonths = [
+    "ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.",
+    "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."
+  ];
+  const shortYear = String(d.getFullYear() + 543).slice(-2);
+  return `${d.getDate()} ${shortMonths[d.getMonth()]} ${shortYear}`;
 }

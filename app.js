@@ -1,5 +1,5 @@
 import { APP_CONFIG, thaiMonths, thaiShortMonths } from "./config.js";
-import { state, saveData, initRealtimeSync } from "./state.js";
+import { state, saveData, initRealtimeSync } from "./state.js?=3";
 
 // ==========================================
 // 1. ระบบเอฟเฟกต์ธีมคริสต์มาส (หิมะตก & ปุ่มเปิด/ปิด)

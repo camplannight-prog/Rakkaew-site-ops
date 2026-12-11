@@ -124,13 +124,11 @@
   opacity: 1 !important;
 }
 
-/* ไฮไลต์เส้นขอบอาคารที่ถูกเลือกด้วยสีธีมหลัก */
 .map-building.selected rect.bldg-roof {
   stroke: var(--theme-primary, #0f172a);
   stroke-width: 2.2px;
 }
 
-/* เมื่อกดปุ่ม Filter กรองประเภท */
 #school-svg.has-filter .map-building.dimmed {
   opacity: 0.22;
 }
@@ -189,10 +187,10 @@
   animation: pinBounce 1.4s ease-in-out infinite;
 }
 
-/* การ์ดข้อมูลเมื่อกดเลือกตึก (ยกสูงขึ้น 64px เพื่อหลบปุ่มลอยมุมขวาล่าง) */
+/* การ์ดข้อมูลเมื่อกดเลือกตึก (ยกสูง 76px เว้นระยะชัดเจนจากปุ่ม Merry Ops) */
 .building-card {
   position: absolute;
-  bottom: 64px;
+  bottom: 76px;
   right: 16px;
   width: 330px;
   max-width: calc(100% - 32px);
@@ -204,7 +202,7 @@
   border-radius: 12px;
   padding: 16px;
   box-shadow: 0 10px 25px rgba(15, 23, 42, 0.12);
-  transform: translateY(140%);
+  transform: translateY(150%);
   opacity: 0;
   pointer-events: none;
   transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
@@ -262,34 +260,10 @@
 }
 
 .card-desc {
-  margin: 10px 0 14px;
+  margin: 10px 0 2px;
   font-size: 0.85rem;
   color: #475569;
   line-height: 1.55;
-}
-
-.card-link-btn {
-  display: block;
-  text-align: center;
-  background: var(--theme-primary, #0f172a);
-  color: #ffffff;
-  font-weight: 600;
-  text-decoration: none;
-  padding: 9px 14px;
-  border-radius: 8px;
-  font-size: 0.86rem;
-  transition: opacity 0.18s ease;
-}
-
-.card-link-btn:hover {
-  opacity: 0.88;
-}
-
-.card-link-btn.disabled {
-  background: #f8fafc;
-  color: #94a3b8;
-  border: 1px solid #e2e8f0;
-  pointer-events: none;
 }
 
 /* คำอธิบายสัญลักษณ์ด้านล่างแผนผัง */

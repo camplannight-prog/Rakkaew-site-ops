@@ -1,15 +1,56 @@
 import { APP_CONFIG, thaiMonths, thaiShortMonths } from "./config.js";
 import { state, saveData, initRealtimeSync } from "./state.js";
 
+// ==========================================
+// 1. ระบบเอฟเฟกต์ธีมคริสต์มาส (หิมะตก & ปุ่มเปิด/ปิด)
+// ==========================================
+let snowEnabled = true;
+
+function initSnowEffect() {
+  const container = document.getElementById("snowContainer");
+  if (!container || container.children.length > 0) return;
+
+  const flakeCount = 28;
+  for (let i = 0; i < flakeCount; i++) {
+    const flake = document.createElement("span");
+    flake.className = "snowflake";
+    const size = (Math.random() * 4 + 3).toFixed(1);
+    flake.style.width = `${size}px`;
+    flake.style.height = `${size}px`;
+    flake.style.left = `${(Math.random() * 100).toFixed(2)}vw`;
+    flake.style.opacity = (Math.random() * 0.45 + 0.35).toFixed(2);
+    flake.style.animationDuration = `${(Math.random() * 9 + 9).toFixed(1)}s`;
+    flake.style.animationDelay = `${(-Math.random() * 14).toFixed(1)}s`;
+    container.appendChild(flake);
+  }
+}
+
+window.toggleSnow = function () {
+  snowEnabled = !snowEnabled;
+  const container = document.getElementById("snowContainer");
+  const statusText = document.getElementById("snowStatusText");
+  if (container) container.style.opacity = snowEnabled ? "1" : "0";
+  if (statusText) statusText.innerText = snowEnabled ? "หิมะ: เปิดอยู่" : "หิมะ: ปิดอยู่";
+};
+
+// ==========================================
+// 2. ฟังก์ชันวาดหน้าจอหลักทั้งหมด (Main Render)
+// ==========================================
 function renderAll() {
-  renderCountdownAndMilestones();
-  renderMarquee();
-  updateKPIs();
-  renderQuickLinks();
-  renderHierarchy();
-  renderCalendar();
-  renderAgenda();
-  lucide.createIcons();
+  try {
+    renderCountdownAndMilestones();
+    renderMarquee();
+    updateKPIs();
+    renderQuickLinks();
+    renderHierarchy();
+    renderCalendar();
+    renderAgenda();
+    if (window.lucide) {
+      window.lucide.createIcons();
+    }
+  } catch (err) {
+    console.error("Render error:", err);
+  }
 }
 
 function getTodayMidnight() {
@@ -17,6 +58,9 @@ function getTodayMidnight() {
   return new Date(now.getFullYear(), now.getMonth(), now.getDate());
 }
 
+// ==========================================
+// 3. ตัวนับถอยหลัง & เป้าหมายถัดไป
+// ==========================================
 function renderCountdownAndMilestones() {
   const today = getTodayMidnight();
   const { year: sy, month: sm, day: sd } = APP_CONFIG.campStart;
@@ -28,21 +72,25 @@ function renderCountdownAndMilestones() {
   const valEl = document.getElementById("countdownValue");
   const subEl = document.getElementById("countdownSub");
 
-  if (today < campStart) {
-    const diffDays = Math.ceil((campStart - today) / msPerDay);
-    valEl.innerText = `อีก ${diffDays} วัน`;
-    subEl.innerText = "ถึงวันเปิดค่าย (19 พ.ค. 70)";
-  } else if (today <= campEnd) {
-    const campDay = Math.floor((today - campStart) / msPerDay) + 1;
-    valEl.innerText = `Day ${campDay} / 12`;
-    subEl.innerText = "กำลังปฏิบัติงานช่วงค่ายจริง";
-  } else {
-    valEl.innerText = "เสร็จสิ้นภารกิจ";
-    subEl.innerText = "ปิดค่ายรากแก้ว 2570 เรียบร้อย";
+  if (valEl && subEl) {
+    if (today < campStart) {
+      const diffDays = Math.ceil((campStart - today) / msPerDay);
+      valEl.innerText = `อีก ${diffDays} วัน`;
+      subEl.innerText = "ถึงวันเปิดค่าย (19 พ.ค. 70)";
+    } else if (today <= campEnd) {
+      const campDay = Math.floor((today - campStart) / msPerDay) + 1;
+      valEl.innerText = `Day ${campDay} / 12`;
+      subEl.innerText = "กำลังปฏิบัติงานช่วงค่ายจริง";
+    } else {
+      valEl.innerText = "เสร็จสิ้นภารกิจ";
+      subEl.innerText = "ปิดค่ายรากแก้ว 2570 เรียบร้อย";
+    }
   }
 
-  const upcoming = [...state.appData.events]
+  const events = state.appData.events || [];
+  const upcoming = [...events]
     .filter((ev) => {
+      if (!ev.date) return false;
       const [y, m, d] = ev.date.split("-").map(Number);
       return new Date(y, m - 1, d) >= today;
     })
@@ -52,34 +100,40 @@ function renderCountdownAndMilestones() {
   const dateEl = document.getElementById("nextMilestoneDate");
   const badgeEl = document.getElementById("nextMilestoneBadge");
 
-  if (upcoming.length > 0) {
-    const next = upcoming[0];
-    const [y, m, d] = next.date.split("-").map(Number);
-    const evDate = new Date(y, m - 1, d);
-    const daysLeft = Math.ceil((evDate - today) / msPerDay);
-    titleEl.innerText = next.title;
-    dateEl.innerText = `${d} ${thaiMonths[m - 1]} ${y + 543}${next.time ? " • " + next.time : ""}`;
-    badgeEl.innerText = daysLeft === 0 ? "วันนี้!" : `อีก ${daysLeft} วัน`;
-  } else {
-    titleEl.innerText = "ยังไม่มีกำหนดการถัดไปในปฏิทิน";
-    dateEl.innerText = "คลิกเพื่อเปิดดูปฏิทินทั้งหมด";
-    badgeEl.innerText = "ว่าง";
+  if (titleEl && dateEl && badgeEl) {
+    if (upcoming.length > 0) {
+      const next = upcoming[0];
+      const [y, m, d] = next.date.split("-").map(Number);
+      const evDate = new Date(y, m - 1, d);
+      const daysLeft = Math.ceil((evDate - today) / msPerDay);
+      titleEl.innerText = next.title;
+      dateEl.innerText = `${d} ${thaiMonths[m - 1]} ${y + 543}${next.time ? " • " + next.time : ""}`;
+      badgeEl.innerText = daysLeft === 0 ? "วันนี้!" : `อีก ${daysLeft} วัน`;
+    } else {
+      titleEl.innerText = "ยังไม่มีกำหนดการถัดไปในปฏิทิน";
+      dateEl.innerText = "คลิกเพื่อเปิดดูปฏิทินทั้งหมด";
+      badgeEl.innerText = "ว่าง";
+    }
   }
 }
 
+// ==========================================
+// 4. ป้ายประกาศวิ่ง (Marquee Ticker)
+// ==========================================
 function renderMarquee() {
   const track = document.getElementById("marqueeTrack");
   if (!track) return;
   const today = getTodayMidnight();
-  const sorted = [...state.appData.events].sort((a, b) => a.date.localeCompare(b.date));
+  const sorted = [...(state.appData.events || [])].sort((a, b) => a.date.localeCompare(b.date));
   const upcoming = sorted.filter((ev) => {
+    if (!ev.date) return false;
     const [y, m, d] = ev.date.split("-").map(Number);
     return new Date(y, m - 1, d) >= today;
   });
 
   const listToShow = upcoming.length > 0 ? upcoming : sorted;
   if (listToShow.length === 0) {
-    track.innerHTML = `<span>📌 ยังไม่มีรายการนัดหมายในปฏิทิน • กดปลดล็อกทีมงานเพื่อเพิ่มกำหนดการใหม่</span>`;
+    track.innerHTML = `<span>🎄 ยังไม่มีรายการนัดหมายในปฏิทิน • กดปลดล็อกทีมงานเพื่อเพิ่มกำหนดการใหม่</span>`;
     return;
   }
 
@@ -87,14 +141,18 @@ function renderMarquee() {
     .map((ev) => {
       const [y, m, d] = ev.date.split("-").map(Number);
       const dateLabel = `${d} ${thaiShortMonths[m - 1]} ${(y + 543).toString().slice(-2)}`;
-      const dotColor = ev.type === "camp" ? "text-emerald-400" : ev.type === "survey" ? "text-blue-400" : "text-amber-400";
-      return `<span class="inline-flex items-center gap-1.5"><span class="${dotColor} font-bold">● [${dateLabel}]</span> <span class="font-medium text-white">${ev.title}</span>${ev.time ? `<span class="text-slate-400">(${ev.time})</span>` : ""}</span>`;
+      const dotColor = ev.type === "camp" ? "text-emerald-400" : ev.type === "survey" ? "text-sky-400" : "text-amber-300";
+      return `<span class="inline-flex items-center gap-1.5"><span class="${dotColor} font-bold">● [${dateLabel}]</span> <span class="font-medium text-white">${ev.title}</span>${ev.time ? `<span class="text-emerald-200/70">(${ev.time})</span>` : ""}</span>`;
     })
-    .join('<span class="text-slate-600">|</span>');
+    .join('<span class="text-emerald-700">|</span>');
 }
 
+// ==========================================
+// 5. แท็บลิงก์ & เอกสาร (แถบแนวนอนเรียงชั้น)
+// ==========================================
 function renderQuickLinks() {
   const container = document.getElementById("quickLinksContainer");
+  if (!container) return;
   const links = state.appData.quickLinks || [];
 
   if (links.length === 0) {
@@ -109,26 +167,26 @@ function renderQuickLinks() {
   container.innerHTML = links
     .map((ql) => {
       const editBtn = state.isAdmin
-        ? `<button type="button" onclick="event.preventDefault(); event.stopPropagation(); openQuickLinkModal('${ql.id}')" class="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-xs font-medium flex items-center gap-1 shrink-0 transition" title="แก้ไขหรือลบแถบลิงก์">
+        ? `<button type="button" onclick="event.preventDefault(); event.stopPropagation(); openQuickLinkModal('${ql.id}')" class="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-medium flex items-center gap-1 shrink-0 transition" title="แก้ไขหรือลบแถบลิงก์">
             <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
             <span class="hidden sm:inline">แก้ไข</span>
           </button>`
         : "";
 
       return `
-        <a href="${ql.url}" target="_blank" rel="noopener noreferrer" class="glass-card rounded-xl p-4 sm:px-5 sm:py-4 hover:border-blue-500/60 hover:shadow-md transition flex items-center justify-between gap-4 group">
+        <a href="${ql.url}" target="_blank" rel="noopener noreferrer" class="glass-card rounded-xl p-4 sm:px-5 sm:py-4 hover:border-emerald-600/60 hover:shadow-md transition flex items-center justify-between gap-4 group">
           <div class="flex items-center space-x-3.5 min-w-0">
-            <div class="w-11 h-11 rounded-xl bg-slate-900 group-hover:bg-blue-600 text-white flex items-center justify-center shrink-0 transition">
+            <div class="w-11 h-11 rounded-xl bg-[#143628] group-hover:bg-red-700 text-white flex items-center justify-center shrink-0 transition">
               <i data-lucide="${ql.icon || "link"}" class="w-5 h-5"></i>
             </div>
             <div class="min-w-0">
-              <h3 class="text-sm sm:text-base font-bold text-slate-900 group-hover:text-blue-700 truncate transition">${ql.title}</h3>
+              <h3 class="text-sm sm:text-base font-bold text-slate-900 group-hover:text-emerald-800 truncate transition">${ql.title}</h3>
               <p class="text-[11px] sm:text-xs text-slate-400 truncate mt-0.5">${ql.url}</p>
             </div>
           </div>
           <div class="flex items-center space-x-2 shrink-0">
             ${editBtn}
-            <div class="w-9 h-9 rounded-lg bg-slate-100 group-hover:bg-blue-50 text-slate-500 group-hover:text-blue-600 flex items-center justify-center transition">
+            <div class="w-9 h-9 rounded-lg bg-slate-100 group-hover:bg-emerald-50 text-slate-500 group-hover:text-emerald-700 flex items-center justify-center transition">
               <i data-lucide="external-link" class="w-4 h-4"></i>
             </div>
           </div>
@@ -163,7 +221,7 @@ window.openQuickLinkModal = function (qlId = null) {
   const modal = document.getElementById("quickLinkModal");
   modal.classList.remove("hidden");
   modal.classList.add("flex");
-  lucide.createIcons();
+  if (window.lucide) window.lucide.createIcons();
 };
 
 window.closeQuickLinkModal = function () {
@@ -206,11 +264,15 @@ window.deleteCurrentQuickLink = function () {
   }
 };
 
+// ==========================================
+// 6. การคำนวณ KPI & โครงสร้างงาน (Hierarchy)
+// ==========================================
 function updateKPIs() {
-  const total = state.appData.tasks.length;
-  const completed = state.appData.tasks.filter((t) => Number(t.progress) === 100).length;
-  const inProgress = state.appData.tasks.filter((t) => Number(t.progress) > 0 && Number(t.progress) < 100).length;
-  const avgProgress = total === 0 ? 0 : Math.round(state.appData.tasks.reduce((sum, t) => sum + Number(t.progress), 0) / total);
+  const tasks = state.appData.tasks || [];
+  const total = tasks.length;
+  const completed = tasks.filter((t) => Number(t.progress) === 100).length;
+  const inProgress = tasks.filter((t) => Number(t.progress) > 0 && Number(t.progress) < 100).length;
+  const avgProgress = total === 0 ? 0 : Math.round(tasks.reduce((sum, t) => sum + Number(t.progress), 0) / total);
 
   document.getElementById("kpiOverall").innerText = `${avgProgress}%`;
   document.getElementById("kpiOverallBar").style.width = `${avgProgress}%`;
@@ -223,47 +285,48 @@ window.setTaskStatusFilter = function (status) {
   state.taskStatusFilter = status;
   ["all", "open", "progress", "done"].forEach((s) => {
     const btn = document.getElementById(`filter-${s}`);
+    if (!btn) return;
     if (s === status) {
-      btn.className = "px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-900 text-white whitespace-nowrap transition";
+      btn.className = "px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#143628] text-white whitespace-nowrap transition";
     } else {
       btn.className = "px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap transition";
     }
   });
   renderHierarchy();
-  lucide.createIcons();
+  if (window.lucide) window.lucide.createIcons();
 };
 
 window.handleTaskFilterChange = function () {
   renderHierarchy();
-  lucide.createIcons();
+  if (window.lucide) window.lucide.createIcons();
 };
 
 window.selectCategory = function (catId) {
   state.currentCategoryId = catId;
   renderHierarchy();
-  lucide.createIcons();
+  if (window.lucide) window.lucide.createIcons();
 };
 
 function renderTaskCardHTML(task, showCategoryTag = false) {
   const prog = Number(task.progress);
-  const cat = state.appData.categories.find((c) => c.id === task.catId);
+  const cat = (state.appData.categories || []).find((c) => c.id === task.catId);
   const statusBadge =
     prog === 100
       ? `<span class="text-[11px] font-medium px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">เสร็จสมบูรณ์</span>`
       : prog > 0
-      ? `<span class="text-[11px] font-medium px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">กำลังดำเนินการ</span>`
+      ? `<span class="text-[11px] font-medium px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">กำลังดำเนินการ</span>`
       : `<span class="text-[11px] font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-600">รอดำเนินการ</span>`;
 
-  const catBadge = showCategoryTag && cat ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-white">${cat.code}</span>` : "";
+  const catBadge = showCategoryTag && cat ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-[#143628] text-white">${cat.code}</span>` : "";
 
   const editTag = state.isAdmin
-    ? `<span class="text-[11px] font-medium text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded flex items-center gap-1"><i data-lucide="edit-2" class="w-3 h-3"></i>แก้ไข / ปรับ %</span>`
+    ? `<span class="text-[11px] font-medium text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded flex items-center gap-1"><i data-lucide="edit-2" class="w-3 h-3"></i>แก้ไข / ปรับ %</span>`
     : task.link
-    ? `<span class="text-[11px] text-blue-600 flex items-center space-x-1 font-medium"><i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i><span>มีไฟล์แนบ</span></span>`
+    ? `<span class="text-[11px] text-emerald-700 flex items-center space-x-1 font-medium"><i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i><span>มีไฟล์แนบ</span></span>`
     : "";
 
   return `
-    <div onclick="openDetailModal('${task.id}')" class="glass-card rounded-xl p-5 hover:border-slate-400 transition cursor-pointer flex flex-col justify-between space-y-4">
+    <div onclick="openDetailModal('${task.id}')" class="glass-card rounded-xl p-5 hover:border-emerald-600/50 transition cursor-pointer flex flex-col justify-between space-y-4">
       <div>
         <div class="flex items-center justify-between gap-2 mb-2">
           <div class="flex items-center gap-1.5 flex-wrap">
@@ -285,7 +348,7 @@ function renderTaskCardHTML(task, showCategoryTag = false) {
           <span class="font-bold text-slate-900">${prog}%</span>
         </div>
         <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
-          <div class="bg-slate-900 h-full rounded-full transition-all duration-300" style="width: ${prog}%"></div>
+          <div class="bg-emerald-700 h-full rounded-full transition-all duration-300" style="width: ${prog}%"></div>
         </div>
       </div>
     </div>
@@ -296,11 +359,15 @@ function renderHierarchy() {
   const container = document.getElementById("hierarchyContainer");
   const breadcrumb = document.getElementById("breadcrumb");
   const hint = document.getElementById("hierarchyHint");
+  if (!container || !breadcrumb || !hint) return;
+
   const searchQuery = (document.getElementById("taskSearchInput")?.value || "").trim().toLowerCase();
   const isFiltering = searchQuery !== "" || state.taskStatusFilter !== "all";
+  const categories = state.appData.categories || [];
+  const tasks = state.appData.tasks || [];
 
   if (isFiltering) {
-    let filtered = state.appData.tasks.filter((t) => {
+    let filtered = tasks.filter((t) => {
       if (state.currentCategoryId && t.catId !== state.currentCategoryId) return false;
       const matchesQuery =
         !searchQuery ||
@@ -318,7 +385,7 @@ function renderHierarchy() {
 
     hint.innerText = `พบรายการที่ตรงเงื่อนไข ${filtered.length} งาน`;
     breadcrumb.innerHTML = `
-      <button onclick="resetFilters()" class="text-emerald-600 hover:text-emerald-700 font-medium flex items-center space-x-1 transition">
+      <button onclick="resetFilters()" class="text-emerald-700 hover:text-emerald-800 font-medium flex items-center space-x-1 transition">
         <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
         <span>ล้างตัวกรอง (กลับหน้าหมวดหลัก)</span>
       </button>
@@ -339,32 +406,32 @@ function renderHierarchy() {
     hint.innerText = "คลิกที่หมวดงานเพื่อเปิดดูรายการด้านใน";
     breadcrumb.innerHTML = `
       <span class="font-semibold text-slate-900 flex items-center space-x-1">
-        <i data-lucide="home" class="w-3.5 h-3.5 text-emerald-600"></i>
-        <span>หมวดหมู่งานหลักทั้งหมด (${state.appData.categories.length} หมวด)</span>
+        <i data-lucide="home" class="w-3.5 h-3.5 text-emerald-700"></i>
+        <span>หมวดหมู่งานหลักทั้งหมด (${categories.length} หมวด)</span>
       </span>
     `;
 
-    container.innerHTML = state.appData.categories
+    container.innerHTML = categories
       .map((cat) => {
-        const catTasks = state.appData.tasks.filter((t) => t.catId === cat.id);
+        const catTasks = tasks.filter((t) => t.catId === cat.id);
         const catProgress =
           catTasks.length === 0 ? 0 : Math.round(catTasks.reduce((s, t) => s + Number(t.progress), 0) / catTasks.length);
 
         return `
-          <div onclick="selectCategory('${cat.id}')" class="glass-card rounded-xl p-5 hover:border-emerald-500/60 hover:shadow-md transition cursor-pointer group flex flex-col justify-between">
+          <div onclick="selectCategory('${cat.id}')" class="glass-card rounded-xl p-5 hover:border-emerald-600/60 hover:shadow-md transition cursor-pointer group flex flex-col justify-between">
             <div>
               <div class="flex items-center justify-between mb-3">
-                <span class="text-[11px] font-bold tracking-wider px-2.5 py-0.5 rounded bg-slate-100 text-slate-600 group-hover:bg-emerald-50 group-hover:text-emerald-700 transition">
+                <span class="text-[11px] font-bold tracking-wider px-2.5 py-0.5 rounded bg-slate-100 text-slate-600 group-hover:bg-emerald-50 group-hover:text-emerald-800 transition">
                   ${cat.code}
                 </span>
                 <span class="text-xs font-semibold text-slate-500">${catTasks.length} งานย่อย</span>
               </div>
               <div class="flex items-start space-x-3">
-                <div class="p-2.5 rounded-lg bg-slate-900 text-white group-hover:bg-emerald-600 transition shrink-0">
+                <div class="p-2.5 rounded-lg bg-[#143628] text-white group-hover:bg-red-700 transition shrink-0">
                   <i data-lucide="${cat.icon}" class="w-5 h-5"></i>
                 </div>
                 <div>
-                  <h3 class="font-bold text-slate-900 text-sm sm:text-base group-hover:text-emerald-700 transition">${cat.title}</h3>
+                  <h3 class="font-bold text-slate-900 text-sm sm:text-base group-hover:text-emerald-800 transition">${cat.title}</h3>
                   <p class="text-xs text-slate-500 mt-1 line-clamp-2">${cat.desc}</p>
                 </div>
               </div>
@@ -376,7 +443,7 @@ function renderHierarchy() {
                 <span class="font-bold text-slate-900">${catProgress}%</span>
               </div>
               <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                <div class="bg-emerald-600 h-full rounded-full transition-all duration-300" style="width: ${catProgress}%"></div>
+                <div class="bg-emerald-700 h-full rounded-full transition-all duration-300" style="width: ${catProgress}%"></div>
               </div>
             </div>
           </div>
@@ -384,12 +451,12 @@ function renderHierarchy() {
       })
       .join("");
   } else {
-    const cat = state.appData.categories.find((c) => c.id === state.currentCategoryId);
-    const catTasks = state.appData.tasks.filter((t) => t.catId === state.currentCategoryId);
+    const cat = categories.find((c) => c.id === state.currentCategoryId);
+    const catTasks = tasks.filter((t) => t.catId === state.currentCategoryId);
     hint.innerText = state.isAdmin ? "คลิกที่การ์ดเพื่อแก้ไขข้อมูลหรือปรับ %" : "คลิกที่การ์ดเพื่อดูรายละเอียดและเปิดเอกสาร";
 
     breadcrumb.innerHTML = `
-      <button onclick="selectCategory(null)" class="text-slate-500 hover:text-emerald-600 flex items-center space-x-1 transition">
+      <button onclick="selectCategory(null)" class="text-slate-500 hover:text-emerald-700 flex items-center space-x-1 transition">
         <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
         <span>กลับไปหน้าหมวดหลัก</span>
       </button>
@@ -407,11 +474,15 @@ function renderHierarchy() {
 }
 
 window.resetFilters = function () {
-  document.getElementById("taskSearchInput").value = "";
+  const searchInput = document.getElementById("taskSearchInput");
+  if (searchInput) searchInput.value = "";
   state.currentCategoryId = null;
   setTaskStatusFilter("all");
 };
 
+// ==========================================
+// 7. ปฏิทิน & Planner
+// ==========================================
 function initCalendarSelectors() {
   const mSelect = document.getElementById("calMonthSelect");
   if (mSelect && mSelect.options.length === 0) {
@@ -426,7 +497,7 @@ window.handleMonthYearChange = function () {
   state.viewMonth = Number(document.getElementById("calMonthSelect").value);
   state.viewYear = Number(document.getElementById("calYearSelect").value);
   renderCalendar();
-  lucide.createIcons();
+  if (window.lucide) window.lucide.createIcons();
 };
 
 window.changeMonth = function (delta) {
@@ -440,21 +511,24 @@ window.changeMonth = function (delta) {
     state.viewYear--;
   }
   renderCalendar();
-  lucide.createIcons();
+  if (window.lucide) window.lucide.createIcons();
 };
 
 window.jumpToCampMonth = function () {
   state.viewYear = APP_CONFIG.campStart.year;
   state.viewMonth = APP_CONFIG.campStart.month;
   renderCalendar();
-  lucide.createIcons();
+  if (window.lucide) window.lucide.createIcons();
 };
 
 function renderCalendar() {
   initCalendarSelectors();
   const grid = document.getElementById("calendarGrid");
+  if (!grid) return;
+
   const firstDay = new Date(state.viewYear, state.viewMonth, 1).getDay();
   const daysInMonth = new Date(state.viewYear, state.viewMonth + 1, 0).getDate();
+  const events = state.appData.events || [];
 
   let cells = "";
   for (let i = 0; i < firstDay; i++) {
@@ -468,17 +542,17 @@ function renderCalendar() {
       state.viewMonth === APP_CONFIG.campStart.month &&
       d >= APP_CONFIG.campStart.day &&
       d <= APP_CONFIG.campEnd.day;
-    const dayEvents = state.appData.events.filter((e) => e.date === dateStr);
+    const dayEvents = events.filter((e) => e.date === dateStr);
 
     const bgClass = isCampPeriod
-      ? "bg-emerald-50/70 border-emerald-200 hover:border-emerald-400"
+      ? "bg-emerald-50/80 border-emerald-300 hover:border-emerald-500"
       : "bg-white border-slate-200/80 hover:border-slate-400";
 
     const badges = dayEvents
       .map((ev) => {
         const dot =
           ev.type === "camp"
-            ? "bg-emerald-600 text-white"
+            ? "bg-emerald-700 text-white"
             : ev.type === "survey"
             ? "bg-blue-600 text-white"
             : "bg-amber-500 text-slate-950";
@@ -489,8 +563,8 @@ function renderCalendar() {
     cells += `
       <div onclick="handleDateClick('${dateStr}')" class="h-16 sm:h-20 p-1.5 rounded-lg border ${bgClass} transition cursor-pointer flex flex-col justify-between overflow-hidden">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold ${isCampPeriod ? "text-emerald-800" : "text-slate-700"}">${d}</span>
-          ${isCampPeriod ? '<span class="hidden sm:inline text-[9px] text-emerald-600 font-bold">ค่าย</span>' : ""}
+          <span class="text-xs font-semibold ${isCampPeriod ? "text-emerald-900" : "text-slate-700"}">${d}</span>
+          ${isCampPeriod ? '<span class="hidden sm:inline text-[9px] text-emerald-700 font-bold">ค่าย</span>' : ""}
         </div>
         <div class="space-y-0.5 overflow-y-auto">
           ${badges}
@@ -503,7 +577,8 @@ function renderCalendar() {
 
 function renderAgenda() {
   const list = document.getElementById("agendaList");
-  const sorted = [...state.appData.events].sort((a, b) => a.date.localeCompare(b.date));
+  if (!list) return;
+  const sorted = [...(state.appData.events || [])].sort((a, b) => a.date.localeCompare(b.date));
 
   if (sorted.length === 0) {
     list.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">ยังไม่มีกำหนดการในระบบ</p>`;
@@ -516,9 +591,9 @@ function renderAgenda() {
       const thaiDate = `${Number(d)} ${thaiMonths[Number(m) - 1]} ${Number(y) + 543}`;
       const badgeColor =
         ev.type === "camp"
-          ? "border-l-emerald-500 bg-emerald-50/40"
+          ? "border-l-emerald-600 bg-emerald-50/50"
           : ev.type === "survey"
-          ? "border-l-blue-500 bg-blue-50/40"
+          ? "border-l-blue-600 bg-blue-50/40"
           : "border-l-amber-500 bg-amber-50/40";
 
       return `
@@ -549,7 +624,7 @@ window.openEventModal = function (eventId = null, presetDate = "") {
   const delBtn = document.getElementById("evDeleteBtn");
 
   if (eventId) {
-    const ev = state.appData.events.find((e) => e.id === eventId);
+    const ev = (state.appData.events || []).find((e) => e.id === eventId);
     document.getElementById("eventModalHeading").innerText = "แก้ไขกำหนดการ";
     document.getElementById("evTitle").value = ev.title;
     document.getElementById("evDate").value = ev.date;
@@ -572,7 +647,7 @@ window.openEventModal = function (eventId = null, presetDate = "") {
   const modal = document.getElementById("eventModal");
   modal.classList.remove("hidden");
   modal.classList.add("flex");
-  lucide.createIcons();
+  if (window.lucide) window.lucide.createIcons();
 };
 
 window.closeEventModal = function () {
@@ -586,6 +661,7 @@ window.saveEvent = function () {
   const date = document.getElementById("evDate").value;
   if (!title || !date) return alert("กรุณาระบุหัวข้อและวันที่ครับ");
 
+  if (!state.appData.events) state.appData.events = [];
   const payload = {
     id: state.selectedEventId || "ev-" + Date.now(),
     title,
@@ -612,30 +688,39 @@ window.saveEvent = function () {
 window.deleteCurrentEvent = function () {
   if (!state.selectedEventId) return;
   if (confirm("ยืนยันการลบกำหนดการนี้ใช่หรือไม่?")) {
-    state.appData.events = state.appData.events.filter((e) => e.id !== state.selectedEventId);
+    state.appData.events = (state.appData.events || []).filter((e) => e.id !== state.selectedEventId);
     saveData();
     closeEventModal();
   }
 };
 
+// ==========================================
+// 8. การสลับแท็บ & จัดการ Modals งานย่อย
+// ==========================================
 window.switchTab = function (tabName) {
   ["projects", "calendar", "links", "scope"].forEach((t) => {
-    document.getElementById(`view-${t}`).classList.add("hidden");
+    const view = document.getElementById(`view-${t}`);
     const btn = document.getElementById(`tab-${t}`);
-    btn.classList.remove("tab-active");
-    btn.classList.add("text-slate-600");
+    if (view) view.classList.add("hidden");
+    if (btn) {
+      btn.classList.remove("tab-active");
+      btn.classList.add("text-slate-700");
+    }
   });
-  document.getElementById(`view-${tabName}`).classList.remove("hidden");
+  const activeView = document.getElementById(`view-${tabName}`);
   const activeBtn = document.getElementById(`tab-${tabName}`);
-  activeBtn.classList.add("tab-active");
-  activeBtn.classList.remove("text-slate-600");
+  if (activeView) activeView.classList.remove("hidden");
+  if (activeBtn) {
+    activeBtn.classList.add("tab-active");
+    activeBtn.classList.remove("text-slate-700");
+  }
 };
 
 window.openDetailModal = function (taskId) {
   state.selectedTaskId = taskId;
-  const task = state.appData.tasks.find((t) => t.id === taskId);
+  const task = (state.appData.tasks || []).find((t) => t.id === taskId);
   if (!task) return;
-  const cat = state.appData.categories.find((c) => c.id === task.catId);
+  const cat = (state.appData.categories || []).find((c) => c.id === task.catId);
 
   document.getElementById("modalCategoryBadge").innerText = cat ? cat.code : "TASK";
   document.getElementById("modalTitle").innerText = task.title;
@@ -656,7 +741,7 @@ window.openDetailModal = function (taskId) {
   if (state.isAdmin) {
     editSection.classList.remove("hidden");
     document.getElementById("editTitle").value = task.title;
-    document.getElementById("editCatId").innerHTML = state.appData.categories
+    document.getElementById("editCatId").innerHTML = (state.appData.categories || [])
       .map((c) => `<option value="${c.id}" ${c.id === task.catId ? "selected" : ""}>${c.title}</option>`)
       .join("");
     document.getElementById("editDesc").value = task.desc;
@@ -670,7 +755,7 @@ window.openDetailModal = function (taskId) {
   const modal = document.getElementById("detailModal");
   modal.classList.remove("hidden");
   modal.classList.add("flex");
-  lucide.createIcons();
+  if (window.lucide) window.lucide.createIcons();
 };
 
 window.syncProgressSlider = function (val) {
@@ -686,7 +771,7 @@ window.closeDetailModal = function () {
 };
 
 window.saveTaskEdit = function () {
-  const task = state.appData.tasks.find((t) => t.id === state.selectedTaskId);
+  const task = (state.appData.tasks || []).find((t) => t.id === state.selectedTaskId);
   if (!task) return;
 
   const newTitle = document.getElementById("editTitle").value.trim();
@@ -704,15 +789,18 @@ window.saveTaskEdit = function () {
 };
 
 window.deleteCurrentTask = function () {
-  const task = state.appData.tasks.find((t) => t.id === state.selectedTaskId);
+  const task = (state.appData.tasks || []).find((t) => t.id === state.selectedTaskId);
   if (!task) return;
   if (confirm(`ยืนยันการลบการ์ดงาน "${task.title}" ใช่หรือไม่?\n(การลบนี้ไม่สามารถย้อนกลับได้)`)) {
-    state.appData.tasks = state.appData.tasks.filter((t) => t.id !== state.selectedTaskId);
+    state.appData.tasks = (state.appData.tasks || []).filter((t) => t.id !== state.selectedTaskId);
     saveData();
     closeDetailModal();
   }
 };
 
+// ==========================================
+// 9. ระบบยืนยันตัวตนทีมงาน (Admin Auth)
+// ==========================================
 window.handleAuthClick = function () {
   if (state.isAdmin) {
     state.isAdmin = false;
@@ -775,7 +863,7 @@ function updateAdminUI() {
 
 window.openNewTaskModal = function () {
   const select = document.getElementById("newCatId");
-  select.innerHTML = state.appData.categories.map((c) => `<option value="${c.id}">${c.title}</option>`).join("");
+  select.innerHTML = (state.appData.categories || []).map((c) => `<option value="${c.id}">${c.title}</option>`).join("");
   if (state.currentCategoryId) select.value = state.currentCategoryId;
   const modal = document.getElementById("newTaskModal");
   modal.classList.remove("hidden");
@@ -792,6 +880,7 @@ window.createNewTask = function () {
   const title = document.getElementById("newTitle").value.trim();
   if (!title) return alert("กรุณากรอกชื่องานย่อยครับ");
 
+  if (!state.appData.tasks) state.appData.tasks = [];
   state.appData.tasks.push({
     id: "t-" + Date.now(),
     catId: document.getElementById("newCatId").value,
@@ -810,6 +899,9 @@ window.createNewTask = function () {
   document.getElementById("newLink").value = "";
 };
 
-// เริ่มทำงานเมื่อเปิดหน้าเว็บ
+// ==========================================
+// 10. เริ่มต้นระบบทั้งหมดเมื่อโหลดหน้าเว็บ
+// ==========================================
+initSnowEffect();
 renderAll();
 initRealtimeSync(renderAll);

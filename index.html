@@ -165,25 +165,6 @@
       </div>
     </section>
 
-    <section class="glass-card rounded-xl p-4 space-y-3">
-      <div class="flex items-center justify-between">
-        <div class="flex items-center space-x-2">
-          <div class="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
-            <i data-lucide="bookmark" class="w-4 h-4"></i>
-          </div>
-          <div>
-            <h2 class="text-xs sm:text-sm font-bold text-slate-900">Quick Links & Docs Hub</h2>
-            <p class="text-[11px] text-slate-500">ศูนย์รวมลิงก์เอกสารและตารางงานสำคัญของฝ่าย</p>
-          </div>
-        </div>
-        <button id="addQuickLinkBtn" onclick="openQuickLinkModal()" class="hidden items-center space-x-1 text-xs font-medium bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg transition">
-          <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-          <span>เพิ่มลิงก์ด่วน</span>
-        </button>
-      </div>
-      <div id="quickLinksContainer" class="flex flex-wrap gap-2"></div>
-    </section>
-
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
       <div class="flex space-x-1.5 bg-slate-200/70 p-1 rounded-xl overflow-x-auto">
         <button onclick="switchTab('projects')" id="tab-projects" class="tab-active px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center space-x-1.5 whitespace-nowrap">
@@ -193,6 +174,10 @@
         <button onclick="switchTab('calendar')" id="tab-calendar" class="text-slate-600 hover:text-slate-900 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center space-x-1.5 whitespace-nowrap">
           <i data-lucide="calendar" class="w-4 h-4"></i>
           <span>ปฏิทิน & Planner</span>
+        </button>
+        <button onclick="switchTab('links')" id="tab-links" class="text-slate-600 hover:text-slate-900 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center space-x-1.5 whitespace-nowrap">
+          <i data-lucide="link" class="w-4 h-4"></i>
+          <span>ลิงก์ & เอกสาร</span>
         </button>
         <button onclick="switchTab('scope')" id="tab-scope" class="text-slate-600 hover:text-slate-900 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center space-x-1.5 whitespace-nowrap">
           <i data-lucide="book-open" class="w-4 h-4"></i>
@@ -293,6 +278,26 @@
       </div>
     </section>
 
+    <section id="view-links" class="hidden space-y-4">
+      <div class="flex items-center justify-between bg-white px-4 py-3 rounded-xl border border-slate-200">
+        <div class="flex items-center space-x-2.5">
+          <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+            <i data-lucide="folder-kanban" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">ศูนย์รวมลิงก์ & เอกสารฝ่าย (Quick Links Hub)</h2>
+            <p class="text-[11px] text-slate-500">คลิกที่แถบรายการด้านล่างเพื่อเปิด Google Sheets, Drive หรือเอกสารที่เกี่ยวข้อง</p>
+          </div>
+        </div>
+        <button id="addQuickLinkBtn" onclick="openQuickLinkModal()" class="hidden items-center space-x-1.5 text-xs font-medium bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-2 rounded-lg shadow-xs transition shrink-0">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>เพิ่มแถบลิงก์</span>
+        </button>
+      </div>
+
+      <div id="quickLinksContainer" class="flex flex-col gap-3"></div>
+    </section>
+
     <section id="view-scope" class="hidden grid grid-cols-1 md:grid-cols-2 gap-4">
       <div class="glass-card rounded-xl p-5 space-y-3">
         <div class="flex items-center space-x-2 text-emerald-700">
@@ -336,17 +341,17 @@
   <div id="quickLinkModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-xl border border-slate-200 space-y-4">
       <div class="flex items-center justify-between">
-        <h3 id="qlModalHeading" class="text-base font-bold text-slate-900">เพิ่มลิงก์ด่วนใหม่</h3>
+        <h3 id="qlModalHeading" class="text-base font-bold text-slate-900">เพิ่มแถบลิงก์ใหม่</h3>
         <button onclick="closeQuickLinkModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
       <div class="space-y-3 text-xs">
         <div>
-          <label class="font-medium text-slate-700">ชื่อปุ่มลิงก์</label>
-          <input type="text" id="qlTitle" class="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg" placeholder="เช่น Google Drive รวมไฟล์ฝ่าย">
+          <label class="font-medium text-slate-700">ชื่อหัวข้อลิงก์</label>
+          <input type="text" id="qlTitle" class="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg" placeholder="เช่น ตารางเช็กยอดอุปกรณ์กลาง (Google Sheets)">
         </div>
         <div>
           <label class="font-medium text-slate-700">URL ลิงก์ปลายทาง</label>
-          <input type="url" id="qlUrl" class="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg" placeholder="https://drive.google.com/...">
+          <input type="url" id="qlUrl" class="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg" placeholder="https://docs.google.com/...">
         </div>
         <div>
           <label class="font-medium text-slate-700">หมวดไอคอน</label>
@@ -362,7 +367,7 @@
       <div class="flex items-center justify-between pt-2">
         <button type="button" id="qlDeleteBtn" onclick="deleteCurrentQuickLink()" class="hidden items-center space-x-1 text-xs text-red-600 hover:bg-red-50 px-3 py-2 rounded-lg font-medium">
           <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-          <span>ลบลิงก์นี้</span>
+          <span>ลบแถบลิงก์นี้</span>
         </button>
         <div class="flex space-x-2 ml-auto">
           <button type="button" onclick="closeQuickLinkModal()" class="px-3 py-2 text-xs text-slate-600 hover:bg-slate-100 rounded-lg">ยกเลิก</button>

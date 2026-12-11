@@ -89,80 +89,125 @@
     .ornament-blink-3 { animation: twinkle 2.5s infinite ease-in-out 1.3s; }
   </style>
 <!-- =========================================================
-     ศูนย์กลางควบคุมธีมสีทั้งเว็บ (แก้รหัสสีตรงนี้ที่เดียว เปลี่ยนทั้งเว็บ)
+     ศูนย์กลางควบคุมธีมสีทั้งเว็บ & ระบบตกแต่งคริสต์มาส (Snow Caps + Mascots)
+     แก้รหัสสี --theme-primary / --theme-accent ตรงนี้ที่เดียว เปลี่ยนทั้งเว็บ
      ========================================================= -->
 <style>
   :root {
     /* ธีมปกติ (Minimal Slate): '#0f172a' และ '#334155' */
     /* ธีมคริสต์มาส (Christmas): '#14532d' และ '#dc2626' */
-    --theme-primary: #14532d;   /* สีหลัก (แถบหัวข้อ / ปุ่มที่เลือก / หมุดแผนที่) */
-    --theme-accent: #dc2626;    /* สีรอง (ปุ่มเน้น / จุดแจ้งเตือน) */
+    --theme-primary: #14532d;
+    --theme-accent: #dc2626;
+  }
+
+  /* ซิงก์สีหลักของ Header, การ์ดนับถอยหลัง และปุ่มหลักให้เปลี่ยนตาม --theme-primary */
+  header.bg-emerald-950,
+  header[class*="bg-green-9"],
+  header[class*="bg-emerald-9"] {
+    background-color: var(--theme-primary) !important;
+  }
+
+  /* 1. ปุยหิมะเกาะขอบบนของการ์ด (CSS ล้วน ลื่นไหลบน iPad) */
+  .xmas-snow-card {
+    position: relative !important;
+    overflow: visible !important;
+  }
+
+  .xmas-snow-cap {
+    position: absolute;
+    top: -6px;
+    left: 10px;
+    right: 10px;
+    height: 14px;
+    pointer-events: none;
+    z-index: 15;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 16' preserveAspectRatio='none'%3E%3Cpath d='M0,6 Q15,15 35,7 T75,9 T115,6 T155,10 T195,7 T240,8 L240,0 L0,0 Z' fill='%23ffffff'/%3E%3C/svg%3E");
+    background-size: 240px 14px;
+    background-repeat: repeat-x;
+    filter: drop-shadow(0 2px 2px rgba(15, 23, 42, 0.12));
+    transition: opacity 0.25s ease;
+  }
+
+  .xmas-snow-cap-sm {
+    position: absolute;
+    top: -4px;
+    left: 14px;
+    width: 68px;
+    height: 10px;
+    pointer-events: none;
+    z-index: 15;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 12'%3E%3Cpath d='M2,5 Q18,12 38,6 T78,5 Q75,0 40,0 T2,5 Z' fill='%23ffffff'/%3E%3C/svg%3E");
+    background-size: contain;
+    background-repeat: no-repeat;
+    filter: drop-shadow(0 1px 2px rgba(15, 23, 42, 0.1));
+    transition: opacity 0.25s ease;
+  }
+
+  /* 2. มาสคอตตัวเล็กเกาะขอบการ์ด */
+  .xmas-mascot {
+    position: absolute;
+    pointer-events: none;
+    z-index: 16;
+    line-height: 1;
+    user-select: none;
+    filter: drop-shadow(0 3px 4px rgba(15, 23, 42, 0.18));
+    transition: opacity 0.25s ease;
+  }
+
+  .mascot-countdown {
+    top: -22px;
+    right: 22px;
+    font-size: 28px;
+  }
+
+  .mascot-milestone {
+    top: -20px;
+    left: 20px;
+    font-size: 26px;
+  }
+
+  /* 3. ปุ่ม Merry Ops มุมขวาล่าง ชัดเจน กดง่ายบน iPad */
+  .merry-ops-fixed-btn {
+    position: fixed !important;
+    bottom: 18px !important;
+    right: 18px !important;
+    top: auto !important;
+    left: auto !important;
+    z-index: 9999 !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border: 2px solid #cbd5e1 !important;
+    border-radius: 14px !important;
+    padding: 10px 16px !important;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.18) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    cursor: pointer !important;
+    overflow: visible !important;
+    font-size: 0.88rem !important;
+    font-weight: 700 !important;
+    transition: transform 0.15s ease !important;
+  }
+
+  .merry-ops-fixed-btn:active {
+    transform: scale(0.96) !important;
+  }
+
+  .mascot-float-btn {
+    top: -18px;
+    right: 6px;
+    font-size: 22px;
+  }
+
+  /* ซ่อนปุยหิมะและมาสคอตเมื่อกดปิดโหมดหิมะ */
+  body.xmas-off .xmas-snow-cap,
+  body.xmas-off .xmas-snow-cap-sm,
+  body.xmas-off .xmas-mascot:not(.mascot-float-btn) {
+    opacity: 0 !important;
+    pointer-events: none !important;
   }
 </style>
-<script>
-  document.addEventListener("DOMContentLoaded", () => {
-    // ฟังก์ชันช่วยแปะปุยหิมะและมาสคอตลงในการ์ดที่ระบุ
-    function decorateCard(cardEl, capClass, mascotEmoji, mascotClass) {
-      if (!cardEl || cardEl.dataset.xmasDecorated) return;
-      cardEl.dataset.xmasDecorated = "true";
-      cardEl.classList.add("xmas-snow-card");
-
-      // สร้างปุยหิมะเกาะขอบบน
-      if (capClass) {
-        const cap = document.createElement("div");
-        cap.className = capClass;
-        cardEl.appendChild(cap);
-      }
-
-      // สร้างตัวมาสคอตจิ๋ว
-      if (mascotEmoji && mascotClass) {
-        const mascot = document.createElement("div");
-        mascot.className = `xmas-mascot ${mascotClass}`;
-        mascot.textContent = mascotEmoji;
-        cardEl.appendChild(mascot);
-      }
-    }
-
-    // 1. ค้นหาการ์ดนับถอยหลัง & การ์ด Next Milestone ด้านบน
-    const allDivs = document.querySelectorAll("div");
-    allDivs.forEach((el) => {
-      const text = el.textContent || "";
-
-      // การ์ดนับถอยหลังวันเปิดค่าย (ใส่หิมะยาว + ตุ๊กตาหิมะ ⛄)
-      if (text.includes("นับถอยหลังวันเปิดค่ายรากแก้ว") && el.className.includes("rounded")) {
-        decorateCard(el, "xmas-snow-cap", "⛄", "mascot-countdown");
-      }
-
-      // การ์ดเป้าหมายถัดไป Next Milestone (ใส่หิมะยาว + กวางเรนเดียร์ 🦌)
-      if (text.includes("Next Milestone") && el.className.includes("rounded")) {
-        decorateCard(el, "xmas-snow-cap", "🦌", "mascot-milestone");
-      }
-
-      // การ์ดหมวดหมู่ DIV-01, DIV-02... (ใส่ปุยหิมะเล็ก ๆ เกาะมุมบนซ้าย)
-      if ((text.includes("DIV-01") || text.includes("DIV-02") || text.includes("DIV-03") || text.includes("DIV-04")) && el.className.includes("rounded")) {
-        if (el.offsetHeight > 80 && el.offsetHeight < 260) {
-          decorateCard(el, "xmas-snow-cap-sm", null, null);
-        }
-      }
-    });
-
-    // 2. ค้นหาปุ่มลอย Merry Ops มุมขวาล่าง (ใส่ซานต้าจิ๋ว 🎅 เกาะขอบปุ่ม + ผูกปุ่มเปิด-ปิด)
-    const buttons = document.querySelectorAll("button, div[onclick*='toggleSnow']");
-    buttons.forEach((btn) => {
-      if ((btn.textContent || "").includes("Merry Ops")) {
-        decorateCard(btn, null, "🎅", "mascot-float-btn");
-
-        // ผูกการคลิกปุ่ม Merry Ops ให้เปิด-ปิดปุยหิมะและมาสคอตไปพร้อมกัน
-        btn.addEventListener("click", () => {
-          setTimeout(() => {
-            const isOff = (btn.textContent || "").includes("ปิดอยู่");
-            document.body.classList.toggle("xmas-off", isOff);
-          }, 50);
-        });
-      }
-    });
-  });
-</script>
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -778,20 +823,17 @@
 <script src="school-map.js"></script>
 <script>
   document.addEventListener("DOMContentLoaded", () => {
-    // ฟังก์ชันช่วยแปะปุยหิมะและมาสคอตลงในการ์ดที่ระบุ
     function decorateCard(cardEl, capClass, mascotEmoji, mascotClass) {
       if (!cardEl || cardEl.dataset.xmasDecorated) return;
       cardEl.dataset.xmasDecorated = "true";
       cardEl.classList.add("xmas-snow-card");
 
-      // สร้างปุยหิมะเกาะขอบบน
       if (capClass) {
         const cap = document.createElement("div");
         cap.className = capClass;
         cardEl.appendChild(cap);
       }
 
-      // สร้างตัวมาสคอตจิ๋ว
       if (mascotEmoji && mascotClass) {
         const mascot = document.createElement("div");
         mascot.className = `xmas-mascot ${mascotClass}`;
@@ -800,44 +842,64 @@
       }
     }
 
-    // 1. ค้นหาการ์ดนับถอยหลัง & การ์ด Next Milestone ด้านบน
-    const allDivs = document.querySelectorAll("div");
-    allDivs.forEach((el) => {
-      const text = el.textContent || "";
+    function applyAllXmasDecorations() {
+      // 1. ค้นหาการ์ดนับถอยหลัง, การ์ด Next Milestone และการ์ดหมวดหมู่ DIV
+      const allDivs = document.querySelectorAll("div");
+      allDivs.forEach((el) => {
+        if (el.dataset.xmasDecorated) return;
+        const text = el.textContent || "";
 
-      // การ์ดนับถอยหลังวันเปิดค่าย (ใส่หิมะยาว + ตุ๊กตาหิมะ ⛄)
-      if (text.includes("นับถอยหลังวันเปิดค่ายรากแก้ว") && el.className.includes("rounded")) {
-        decorateCard(el, "xmas-snow-cap", "⛄", "mascot-countdown");
-      }
-
-      // การ์ดเป้าหมายถัดไป Next Milestone (ใส่หิมะยาว + กวางเรนเดียร์ 🦌)
-      if (text.includes("Next Milestone") && el.className.includes("rounded")) {
-        decorateCard(el, "xmas-snow-cap", "🦌", "mascot-milestone");
-      }
-
-      // การ์ดหมวดหมู่ DIV-01, DIV-02... (ใส่ปุยหิมะเล็ก ๆ เกาะมุมบนซ้าย)
-      if ((text.includes("DIV-01") || text.includes("DIV-02") || text.includes("DIV-03") || text.includes("DIV-04")) && el.className.includes("rounded")) {
-        if (el.offsetHeight > 80 && el.offsetHeight < 260) {
+        if (text.includes("นับถอยหลังวันเปิดค่ายรากแก้ว") && el.className.includes("rounded")) {
+          decorateCard(el, "xmas-snow-cap", "⛄", "mascot-countdown");
+        } else if (text.includes("Next Milestone") && el.className.includes("rounded")) {
+          decorateCard(el, "xmas-snow-cap", "🦌", "mascot-milestone");
+        } else if (
+          (text.includes("DIV-01") || text.includes("DIV-02") || text.includes("DIV-03") || text.includes("DIV-04")) &&
+          el.className.includes("rounded") &&
+          el.offsetHeight > 80 &&
+          el.offsetHeight < 260
+        ) {
           decorateCard(el, "xmas-snow-cap-sm", null, null);
         }
-      }
-    });
+      });
 
-    // 2. ค้นหาปุ่มลอย Merry Ops มุมขวาล่าง (ใส่ซานต้าจิ๋ว 🎅 เกาะขอบปุ่ม + ผูกปุ่มเปิด-ปิด)
-    const buttons = document.querySelectorAll("button, div[onclick*='toggleSnow']");
-    buttons.forEach((btn) => {
-      if ((btn.textContent || "").includes("Merry Ops")) {
-        decorateCard(btn, null, "🎅", "mascot-float-btn");
+      // 2. จัดการปุ่ม Merry Ops มุมขวาล่าง
+      const candidates = document.querySelectorAll("button, div[onclick*='toggleSnow'], [id*='merry'], [class*='merry']");
+      candidates.forEach((btn) => {
+        if ((btn.textContent || "").includes("Merry Ops") && btn.children.length <= 4) {
+          btn.classList.remove("xmas-snow-card");
+          btn.classList.add("merry-ops-fixed-btn");
 
-        // ผูกการคลิกปุ่ม Merry Ops ให้เปิด-ปิดปุยหิมะและมาสคอตไปพร้อมกัน
-        btn.addEventListener("click", () => {
-          setTimeout(() => {
-            const isOff = (btn.textContent || "").includes("ปิดอยู่");
-            document.body.classList.toggle("xmas-off", isOff);
-          }, 50);
-        });
-      }
+          if (!btn.querySelector(".mascot-float-btn")) {
+            const santa = document.createElement("div");
+            santa.className = "xmas-mascot mascot-float-btn";
+            santa.textContent = "🎅";
+            btn.appendChild(santa);
+          }
+
+          if (!btn.dataset.xmasBound) {
+            btn.dataset.xmasBound = "true";
+            const syncXmasState = () => {
+              const isOff = (btn.textContent || "").includes("ปิดอยู่");
+              document.body.classList.toggle("xmas-off", isOff);
+            };
+            syncXmasState();
+            btn.addEventListener("click", () => requestAnimationFrame(syncXmasState));
+          }
+        }
+      });
+    }
+
+    // รันครั้งแรกตอนโหลดหน้า
+    applyAllXmasDecorations();
+
+    // เฝ้าดูการเปลี่ยนแปลง DOM เมื่อ app.js สลับแท็บหรือรีเฟรชข้อมูล Firebase
+    let debounceTimer;
+    const observer = new MutationObserver(() => {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(applyAllXmasDecorations, 120);
     });
+    observer.observe(document.body, { childList: true, subtree: true });
   });
 </script>
 </body>

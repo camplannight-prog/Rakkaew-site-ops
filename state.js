@@ -1,67 +1,80 @@
-/* =====================================================================
-   RAKKAEW-OPS : GLOBAL STATE & DATA ENGINE
-   ดึงเดือน/ปีปัจจุบันเป็นค่าเริ่มต้นของปฏิทิน + รองรับโหมดกรองรายการย้อนหลัง
-   ===================================================================== */
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { firebaseConfig, APP_CONFIG, defaultData } from "./config.js";
 
-const NOW_INIT = new Date();
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+const rootRef = ref(db, APP_CONFIG.dbRootPath);
+const nowInit = new Date();
 
-let appState = {
-  isAuthenticated: false,
-  currentTab: "tasks",         // 'tasks' | 'calendar' | 'links' | 'scope'
-  taskFilter: "all",           // 'all' | 'pool' | 'in_progress' | 'done'
-  searchQuery: "",
-  expandedCategories: {},      // เก็บสถานะเปิด/ปิดการ์ดหมวดหมู่ DIV-01..04
-  calendarMonth: NOW_INIT.getMonth(),      // เริ่มที่เดือนปัจจุบัน (0-11)
-  calendarYear: NOW_INIT.getFullYear(),    // เริ่มที่ปี ค.ศ. ปัจจุบัน
-  plannerViewMode: "upcoming", // 'upcoming' (วันนี้และอนาคต) | 'past' (ที่ผ่านมาแล้ว)
-  tasks: [],
-  events: [],
-  links: [],
-  scopes: [],
-  members: [],
-  isFirebaseReady: false
+export const state = {
+  appData: JSON.parse(JSON.stringify(defaultData)),
+  currentCategoryId: null,
+  selectedTaskId: null,
+  selectedEventId: null,
+  selectedQuickLinkId: null,
+  taskStatusFilter: "all",
+  agendaFilter: "upcoming", // 'upcoming' (วันนี้และอนาคต) | 'past' (ที่ผ่านมาแล้ว)
+  isAdmin: false,
+  viewYear: nowInit.getFullYear(),
+  viewMonth: nowInit.getMonth()
 };
 
-// ฟังก์ชันช่วยเหลือสำหรับแปลงวันที่โดยตัดเวลา (เปรียบเทียบระดับวันได้แม่นยำ)
-function normalizeDateOnly(dateInput) {
-  if (!dateInput) return null;
-  const d = new Date(dateInput);
-  if (isNaN(d.getTime())) return null;
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+export function setSyncStatus(status) {
+  const badge = document.getElementById("syncStatusBadge");
+  if (!badge) return;
+  if (status === "synced") {
+    badge.className = "inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-medium px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30";
+    badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span>Cloud Synced</span>`;
+  } else if (status === "saving") {
+    badge.className = "inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-medium px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30";
+    badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping"></span><span>Saving...</span>`;
+  } else {
+    badge.className = "inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-medium px-2 py-0.5 rounded bg-red-500/20 text-red-300 border border-red-500/30";
+    badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-red-400"></span><span>Sync Error</span>`;
+  }
 }
 
-// คำนวณจำนวนวันที่เหลือจากวันนี้ (0 = วันนี้, 1 = พรุ่งนี้, < 0 = ผ่านไปแล้ว)
-function getDaysDiffFromToday(dateStr) {
-  const target = normalizeDateOnly(dateStr);
-  if (!target) return null;
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const diffMs = target.getTime() - today.getTime();
-  return Math.round(diffMs / (1000 * 60 * 60 * 24));
+export function saveData() {
+  setSyncStatus("saving");
+  set(rootRef, {
+    categories: state.appData.categories || [],
+    tasks: state.appData.tasks || [],
+    events: state.appData.events || [],
+    quickLinks: state.appData.quickLinks || []
+  })
+    .then(() => setSyncStatus("synced"))
+    .catch((err) => {
+      console.error(err);
+      setSyncStatus("error");
+      alert("ไม่สามารถบันทึกข้อมูลขึ้น Firebase ได้ กรุณาตรวจสอบอินเทอร์เน็ตหรือกฎ Rules ของฐานข้อมูลครับ");
+    });
 }
 
-// แปลงวันที่เป็นรูปแบบภาษาไทย (พ.ศ.)
-function formatThaiDate(dateStr, includeYear = true) {
-  const d = normalizeDateOnly(dateStr);
-  if (!d) return dateStr || "-";
-  const months = [
-    "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน",
-    "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"
-  ];
-  const thaiYear = d.getFullYear() + 543;
-  return includeYear
-    ? `${d.getDate()} ${months[d.getMonth()]} ${thaiYear}`
-    : `${d.getDate()} ${months[d.getMonth()]}`;
-}
-
-// แปลงวันที่เป็นรูปแบบย่อสำหรับแถบประกาศ (เช่น [9 ม.ค. 70])
-function formatShortThaiDate(dateStr) {
-  const d = normalizeDateOnly(dateStr);
-  if (!d) return "";
-  const shortMonths = [
-    "ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.",
-    "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."
-  ];
-  const shortYear = String(d.getFullYear() + 543).slice(-2);
-  return `${d.getDate()} ${shortMonths[d.getMonth()]} ${shortYear}`;
+export function initRealtimeSync(onDataUpdated) {
+  onValue(
+    rootRef,
+    (snapshot) => {
+      const val = snapshot.val();
+      if (!val) {
+        saveData();
+      } else {
+        state.appData.categories = val.categories ? Object.values(val.categories) : defaultData.categories;
+        state.appData.tasks = val.tasks ? Object.values(val.tasks) : [];
+        state.appData.events = val.events ? Object.values(val.events) : [];
+        if (val.quickLinks !== undefined) {
+          state.appData.quickLinks = Object.values(val.quickLinks);
+        } else {
+          state.appData.quickLinks = defaultData.quickLinks;
+          saveData();
+        }
+        setSyncStatus("synced");
+        if (onDataUpdated) onDataUpdated();
+      }
+    },
+    (error) => {
+      console.error(error);
+      setSyncStatus("error");
+    }
+  );
 }

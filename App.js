@@ -810,6 +810,5 @@ window.createNewTask = function () {
   document.getElementById("newLink").value = "";
 };
 
-// เริ่มทำงานเมื่อเปิดหน้าเว็บ
-renderAll();
-initRealtimeSync(renderAll);
+import { APP_CONFIG, thaiMonths, thaiShortMonths } from "./config.js";
+import { state, saveData, initRealtimeSync } from "./state.js";

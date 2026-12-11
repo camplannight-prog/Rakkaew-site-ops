@@ -1,5 +1,6 @@
 /* =====================================================================
    RAKKAEW-OPS : ฐานข้อมูลอาคาร & แผนผัง 2.5D (ARCHITECTURAL MINIMAL UI)
+   ฉบับตัดช่องแนบลิงก์ออก แสดงเฉพาะรายละเอียดพื้นที่แต่ละจุด
    ===================================================================== */
 
 const SCHOOL_BUILDINGS = {
@@ -9,48 +10,42 @@ const SCHOOL_BUILDINGS = {
     category: "academic",
     badge: "อาคารเรียน",
     desc: "อาคารเรียนหลักโซนหน้า ภายในอาคารเรียนมีห้องน้ำให้บริการ",
-    pin: [224, 300],
-    driveLink: "" // <-- วางลิงก์โฟลเดอร์ Google Drive ของอาคารเรียน 1 ตรงนี้
+    pin: [224, 300]
   },
   b2: {
     name: "อาคารเรียน 2",
     category: "academic",
     badge: "อาคารเรียน",
     desc: "อาคารเรียนหลักโซนกลาง ภายในอาคารเรียนมีห้องน้ำให้บริการ",
-    pin: [288, 300],
-    driveLink: ""
+    pin: [288, 300]
   },
   b3: {
     name: "อาคารเรียน 3 (จุดปฐมพยาบาล)",
     category: "medical",
     badge: "อาคารเรียน + จุดพยาบาล",
     desc: "มีจุดปฐมพยาบาลหลัก (+) ตั้งอยู่ และมีห้องน้ำภายในอาคาร",
-    pin: [350, 300],
-    driveLink: ""
+    pin: [350, 300]
   },
   b4: {
     name: "อาคารเรียน 4",
     category: "academic",
     badge: "อาคารเรียน",
     desc: "อาคารเรียนหลัก ภายในอาคารเรียนมีห้องน้ำให้บริการ",
-    pin: [410, 300],
-    driveLink: ""
+    pin: [410, 300]
   },
   b5: {
     name: "อาคารเรียน 5",
     category: "academic",
     badge: "อาคารเรียน",
     desc: "อาคารเรียนโซนติดสวนหลังโรงเรียน ภายในอาคารเรียนมีห้องน้ำ",
-    pin: [466, 300],
-    driveLink: ""
+    pin: [466, 300]
   },
   b6: {
     name: "อาคารวิทยาศาสตร์ 6",
     category: "academic",
     badge: "อาคารเรียน / ปฏิบัติการ",
     desc: "อาคารวิทยาศาสตร์ อยู่ติดกับสนามฟุตบอลและจุดห้องน้ำภายนอก",
-    pin: [220, 115],
-    driveLink: ""
+    pin: [220, 115]
   },
 
   // --- โซนกิจกรรมและกีฬา ---
@@ -59,24 +54,21 @@ const SCHOOL_BUILDINGS = {
     category: "activity",
     badge: "ลานกิจกรรมในร่ม",
     desc: "อาคารโดมหลังคาโค้งขนาดใหญ่ ฝั่งถนนหมายเลข 3502 เหมาะสำหรับรวมพลและจัดกิจกรรม",
-    pin: [123, 284],
-    driveLink: ""
+    pin: [123, 284]
   },
   field: {
     name: "สนามฟุตบอล",
     category: "activity",
     badge: "สนามกีฬา",
     desc: "สนามหญ้าขนาดใหญ่โซนทิศตะวันออก",
-    pin: [367, 120],
-    driveLink: ""
+    pin: [367, 120]
   },
   grandstand: {
     name: "อัฒจันทร์",
     category: "activity",
     badge: "อัฒจันทร์เชียร์",
     desc: "อัฒจันทร์คอนกรีตขั้นบันไดริมสนามฟุตบอล",
-    pin: [366, 210],
-    driveLink: ""
+    pin: [366, 210]
   },
 
   // --- โซนโภชนาการและหอประชุม ---
@@ -85,24 +77,21 @@ const SCHOOL_BUILDINGS = {
     category: "facility",
     badge: "โภชนาการ",
     desc: "พื้นที่รับประทานอาหารและโซนร้านค้าย่อย อยู่ใกล้ห้องน้ำ 2 จุด",
-    pin: [241, 444],
-    driveLink: ""
+    pin: [241, 444]
   },
   hall1: {
     name: "ห้องประชุม (ชั้นเดียว)",
     category: "activity",
     badge: "หอประชุม",
     desc: "อาคารห้องประชุมหลังที่ 1 อยู่ติดกับโรงอาหาร",
-    pin: [331, 445],
-    driveLink: ""
+    pin: [331, 445]
   },
   hall2: {
     name: "ห้องประชุม 2 ชั้น",
     category: "activity",
     badge: "หอประชุม",
     desc: "อาคารห้องประชุมขนาดใหญ่ 2 ชั้น",
-    pin: [379, 443],
-    driveLink: ""
+    pin: [379, 443]
   },
 
   // --- โซนอาคารเฉพาะทาง ---
@@ -111,32 +100,28 @@ const SCHOOL_BUILDINGS = {
     category: "special",
     badge: "อาคารกิจกรรมศาสนา",
     desc: "อาคารหลังคาทรงจั่วสีส้มอิฐ โซนด้านหน้าฝั่งถนน 3502",
-    pin: [100, 472],
-    driveLink: ""
+    pin: [100, 472]
   },
   band: {
     name: "ห้องวงโยธวาธิต",
     category: "special",
     badge: "ดนตรี / วงโยฯ",
     desc: "อาคารฝึกซ้อมวงโยธวาธิต โซนด้านล่างซ้าย",
-    pin: [225, 542],
-    driveLink: ""
+    pin: [225, 542]
   },
   workshop1: {
     name: "อาคารช่าง (หลังที่ 1)",
     category: "special",
     badge: "อาคารปฏิบัติการช่าง",
     desc: "อาคารโรงฝึกงานช่าง หลังกลาง",
-    pin: [265, 541],
-    driveLink: ""
+    pin: [265, 541]
   },
   workshop2: {
     name: "อาคารช่าง (หลังที่ 2)",
     category: "special",
     badge: "อาคารปฏิบัติการช่าง",
     desc: "อาคารโรงฝึกงานช่าง หลังริมขวา",
-    pin: [297, 541],
-    driveLink: ""
+    pin: [297, 541]
   },
 
   // --- โซนที่พักและพื้นที่สีเขียว ---
@@ -145,16 +130,14 @@ const SCHOOL_BUILDINGS = {
     category: "facility",
     badge: "โซนที่พักอาศัย",
     desc: "กลุ่มบ้านพักครูแนวยาวติดซอยบรรหารปันน้ำใจ",
-    pin: [1020, 310],
-    driveLink: ""
+    pin: [1020, 310]
   },
   garden: {
     name: "สวนหลังโรงเรียน (รวมพื้นที่ตกสำรวจ)",
     category: "unexplored",
     badge: "พื้นที่สีเขียว / ตกสำรวจ",
-    desc: "พื้นที่สวนขนาดใหญ่ด้านหลัง (จุดสีเขียวเข้มคือพื้นที่ตกสำรวจที่ต้องระมัดระวังเป็นพิเศษ)",
-    pin: [755, 315],
-    driveLink: ""
+    desc: "พื้นที่สวนขนาดใหญ่ด้านหลัง (จุดสีเทาเข้มคือพื้นที่ตกสำรวจที่ต้องระมัดระวังเป็นพิเศษ)",
+    pin: [755, 315]
   },
 
   // --- จุดบริการ (ห้องน้ำ / ป้อมยาม) ---
@@ -163,16 +146,14 @@ const SCHOOL_BUILDINGS = {
     category: "wc",
     badge: "ห้องน้ำ (WC)",
     desc: "ห้องน้ำภายนอกกระจายตามจุดสำคัญ: ข้างอาคารวิทย์ 6, หลังอัฒจันทร์, ด้านล่างอาคารเรียน 3-4, ข้างโรงอาหาร (2 จุด) และทางเข้าสวนหลังโรงเรียน",
-    pin: [294, 424],
-    driveLink: ""
+    pin: [294, 424]
   },
   guard: {
     name: "ป้อมยาม / จุดคัดกรอง",
     category: "facility",
     badge: "จุดรักษาความปลอดภัย",
     desc: "จุดตรวจคนเข้า-ออกหลักบริเวณถนนทางเข้าโรงเรียน",
-    pin: [173, 429],
-    driveLink: ""
+    pin: [173, 429]
   }
 };
 
@@ -185,7 +166,7 @@ function initSchoolMap() {
     <div class="map-header">
       <div class="map-title-group">
         <h2>🗺️ แผนผังโรงเรียนอนุบาลด่านช้าง (2.5D Architectural Map)</h2>
-        <p>พื้นที่ 180 ไร่ • แตะที่อาคารเพื่อปักหมุดดูข้อมูลและเปิดอัลบั้มภาพถ่ายหน้างาน</p>
+        <p>พื้นที่ 180 ไร่ • แตะที่อาคารเพื่อปักหมุดและดูรายละเอียดข้อมูลพื้นที่</p>
       </div>
       <div class="map-controls">
         <button class="filter-btn active" data-filter="all">ทั้งหมด</button>
@@ -253,7 +234,7 @@ function initSchoolMap() {
           <rect class="bldg-roof" x="515" y="45" width="485" height="265" rx="8" fill="#ecfdf5" stroke="#d1fae5" stroke-width="1.5"/>
           <rect class="bldg-roof" x="515" y="332" width="485" height="240" rx="8" fill="#ecfdf5" stroke="#d1fae5" stroke-width="1.5"/>
 
-          <!-- จุดพื้นที่ตกสำรวจ (โทนเทา-เขียวเข้มมินิมอล) -->
+          <!-- จุดพื้นที่ตกสำรวจ (โทนเทาเข้มมินิมอล) -->
           <rect x="695" y="332" width="22" height="22" rx="3" fill="#334155" stroke="#ffffff" stroke-width="1.5"/>
           <rect x="422" y="425" width="22" height="20" rx="3" fill="#334155" stroke="#ffffff" stroke-width="1.5"/>
           <rect x="424" y="450" width="26" height="20" rx="3" fill="#334155" stroke="#ffffff" stroke-width="1.5"/>
@@ -282,7 +263,7 @@ function initSchoolMap() {
         </g>
 
         <!-- =========================================================
-             3. โดมโรงเรียน (โครงสร้างหลังคาโค้งโทนเทา-โรสพาสเทลเรียบหรู)
+             3. โดมโรงเรียน (โครงสร้างหลังคาโค้งโทนเทาเรียบหรู)
              ========================================================= -->
         <g class="map-building" data-id="dome" data-cat="activity">
           <rect x="96" y="215" width="62" height="152" rx="18" fill="#cbd5e1"/>
@@ -464,7 +445,7 @@ function initSchoolMap() {
         </g>
       </svg>
 
-      <!-- การ์ดเด้งแสดงข้อมูลเมื่อกดเลือกตึก -->
+      <!-- การ์ดเด้งแสดงข้อมูลเมื่อกดเลือกตึก (แสดงเฉพาะชื่อ หมวดหมู่ และรายละเอียด) -->
       <div class="building-card" id="building-card">
         <div class="card-header">
           <div>
@@ -474,9 +455,6 @@ function initSchoolMap() {
           <button class="card-close" id="card-close" title="ปิดหน้าต่าง">×</button>
         </div>
         <p class="card-desc" id="card-desc">รายละเอียดอาคาร</p>
-        <a href="#" target="_blank" rel="noopener noreferrer" class="card-link-btn" id="card-link-btn">
-          📸 เปิดอัลบั้มภาพถ่าย (Google Drive)
-        </a>
       </div>
     </div>
 
@@ -521,7 +499,6 @@ function setupMapInteractions() {
       svg.classList.add("has-selection");
       bldg.classList.add("selected");
 
-      // ย้ายหมุดเรดาร์ไปปักกลางอาคารที่เลือก
       if (pinMarker && data.pin) {
         pinMarker.setAttribute("transform", `translate(${data.pin[0]}, ${data.pin[1]})`);
         pinMarker.classList.add("active");
@@ -530,17 +507,6 @@ function setupMapInteractions() {
       document.getElementById("card-badge").textContent = data.badge;
       document.getElementById("card-title").textContent = data.name;
       document.getElementById("card-desc").textContent = data.desc;
-
-      const linkBtn = document.getElementById("card-link-btn");
-      if (data.driveLink && data.driveLink.trim() !== "") {
-        linkBtn.href = data.driveLink;
-        linkBtn.textContent = "📸 เปิดดูภาพถ่ายหน้างาน (Google Drive)";
-        linkBtn.classList.remove("disabled");
-      } else {
-        linkBtn.href = "#";
-        linkBtn.textContent = "⏳ ยังไม่ได้แนบลิงก์ภาพถ่ายอาคารนี้";
-        linkBtn.classList.add("disabled");
-      }
 
       card.classList.add("open");
     });

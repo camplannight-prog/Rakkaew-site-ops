@@ -99,6 +99,87 @@
     --theme-accent: #dc2626;    /* สีรอง (ปุ่มเน้น / จุดแจ้งเตือน) */
   }
 </style>
+<!-- =========================================================
+     ระบบตกแต่งคริสต์มาส : หิมะเกาะการ์ด (Snow Caps) & มาสคอตจิ๋ว
+     ========================================================= -->
+<style>
+  /* 1. ปุยหิมะเกาะขอบบนของการ์ด (CSS ล้วน ไม่กินสเปกเครื่อง) */
+  .xmas-snow-card {
+    position: relative !important;
+    overflow: visible !important;
+  }
+
+  .xmas-snow-cap {
+    position: absolute;
+    top: -6px;
+    left: 10px;
+    right: 10px;
+    height: 14px;
+    pointer-events: none;
+    z-index: 15;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 16' preserveAspectRatio='none'%3E%3Cpath d='M0,6 Q15,15 35,7 T75,9 T115,6 T155,10 T195,7 T240,8 L240,0 L0,0 Z' fill='%23ffffff'/%3E%3C/svg%3E");
+    background-size: 240px 14px;
+    background-repeat: repeat-x;
+    filter: drop-shadow(0 2px 2px rgba(15, 23, 42, 0.12));
+    transition: opacity 0.25s ease;
+  }
+
+  /* ปุยหิมะขนาดเล็กสำหรับการ์ดหมวดหมู่ DIV-01, DIV-02 */
+  .xmas-snow-cap-sm {
+    position: absolute;
+    top: -4px;
+    left: 14px;
+    width: 68px;
+    height: 10px;
+    pointer-events: none;
+    z-index: 15;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 12'%3E%3Cpath d='M2,5 Q18,12 38,6 T78,5 Q75,0 40,0 T2,5 Z' fill='%23ffffff'/%3E%3C/svg%3E");
+    background-size: contain;
+    background-repeat: no-repeat;
+    filter: drop-shadow(0 1px 2px rgba(15, 23, 42, 0.1));
+    transition: opacity 0.25s ease;
+  }
+
+  /* 2. มาสคอตตัวเล็กเกาะขอบการ์ด */
+  .xmas-mascot {
+    position: absolute;
+    pointer-events: none;
+    z-index: 16;
+    line-height: 1;
+    user-select: none;
+    filter: drop-shadow(0 3px 4px rgba(15, 23, 42, 0.18));
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+
+  /* ตำแหน่งตุ๊กตาหิมะบนการ์ดนับถอยหลัง (อีก 159 วัน) */
+  .mascot-countdown {
+    top: -22px;
+    right: 22px;
+    font-size: 28px;
+  }
+
+  /* ตำแหน่งกวางเรนเดียร์/ของขวัญบนการ์ด Next Milestone */
+  .mascot-milestone {
+    top: -20px;
+    left: 20px;
+    font-size: 26px;
+  }
+
+  /* ตำแหน่งซานต้าจิ๋วเกาะปุ่ม Merry Ops มุมขวาล่าง */
+  .mascot-float-btn {
+    top: -20px;
+    right: 8px;
+    font-size: 24px;
+  }
+
+  /* เมื่อกดปิดโหมดหิมะ/คริสต์มาส ให้ซ่อนปุยหิมะและมาสคอตทั้งหมดทันที */
+  body.xmas-off .xmas-snow-cap,
+  body.xmas-off .xmas-snow-cap-sm,
+  body.xmas-off .xmas-mascot {
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+</style>
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -712,5 +793,69 @@
 <link rel="stylesheet" href="school-map.css">
 <div id="school-map-section"></div>
 <script src="school-map.js"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    // ฟังก์ชันช่วยแปะปุยหิมะและมาสคอตลงในการ์ดที่ระบุ
+    function decorateCard(cardEl, capClass, mascotEmoji, mascotClass) {
+      if (!cardEl || cardEl.dataset.xmasDecorated) return;
+      cardEl.dataset.xmasDecorated = "true";
+      cardEl.classList.add("xmas-snow-card");
+
+      // สร้างปุยหิมะเกาะขอบบน
+      if (capClass) {
+        const cap = document.createElement("div");
+        cap.className = capClass;
+        cardEl.appendChild(cap);
+      }
+
+      // สร้างตัวมาสคอตจิ๋ว
+      if (mascotEmoji && mascotClass) {
+        const mascot = document.createElement("div");
+        mascot.className = `xmas-mascot ${mascotClass}`;
+        mascot.textContent = mascotEmoji;
+        cardEl.appendChild(mascot);
+      }
+    }
+
+    // 1. ค้นหาการ์ดนับถอยหลัง & การ์ด Next Milestone ด้านบน
+    const allDivs = document.querySelectorAll("div");
+    allDivs.forEach((el) => {
+      const text = el.textContent || "";
+
+      // การ์ดนับถอยหลังวันเปิดค่าย (ใส่หิมะยาว + ตุ๊กตาหิมะ ⛄)
+      if (text.includes("นับถอยหลังวันเปิดค่ายรากแก้ว") && el.className.includes("rounded")) {
+        decorateCard(el, "xmas-snow-cap", "⛄", "mascot-countdown");
+      }
+
+      // การ์ดเป้าหมายถัดไป Next Milestone (ใส่หิมะยาว + กวางเรนเดียร์ 🦌)
+      if (text.includes("Next Milestone") && el.className.includes("rounded")) {
+        decorateCard(el, "xmas-snow-cap", "🦌", "mascot-milestone");
+      }
+
+      // การ์ดหมวดหมู่ DIV-01, DIV-02... (ใส่ปุยหิมะเล็ก ๆ เกาะมุมบนซ้าย)
+      if ((text.includes("DIV-01") || text.includes("DIV-02") || text.includes("DIV-03") || text.includes("DIV-04")) && el.className.includes("rounded")) {
+        if (el.offsetHeight > 80 && el.offsetHeight < 260) {
+          decorateCard(el, "xmas-snow-cap-sm", null, null);
+        }
+      }
+    });
+
+    // 2. ค้นหาปุ่มลอย Merry Ops มุมขวาล่าง (ใส่ซานต้าจิ๋ว 🎅 เกาะขอบปุ่ม + ผูกปุ่มเปิด-ปิด)
+    const buttons = document.querySelectorAll("button, div[onclick*='toggleSnow']");
+    buttons.forEach((btn) => {
+      if ((btn.textContent || "").includes("Merry Ops")) {
+        decorateCard(btn, null, "🎅", "mascot-float-btn");
+
+        // ผูกการคลิกปุ่ม Merry Ops ให้เปิด-ปิดปุยหิมะและมาสคอตไปพร้อมกัน
+        btn.addEventListener("click", () => {
+          setTimeout(() => {
+            const isOff = (btn.textContent || "").includes("ปิดอยู่");
+            document.body.classList.toggle("xmas-off", isOff);
+          }, 50);
+        });
+      }
+    });
+  });
+</script>
 </body>
 </html>

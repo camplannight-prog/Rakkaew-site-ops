@@ -1,17 +1,17 @@
 /* =====================================================================
-   RAKKAEW-OPS : 2.5D SCHOOL MAP STYLES (LIGHT THEME & SMOOTH 60FPS)
-   รวมการปรับธีมสีขาว-เขียวเข้ม และแก้จังหวะแอนิเมชันตึกลื่นไหล
+   RAKKAEW-OPS : 2.5D SCHOOL MAP STYLES (CLEAN ARCHITECTURAL MINIMAL)
+   ธีมเรียบง่ายเข้ากับต้นแบบเว็บ + ระบบปักหมุดเรดาร์ (ลื่นไหลไม่กระตุกบน iPad)
    ===================================================================== */
 #school-map-section {
   font-family: 'Sarabun', 'Prompt', sans-serif;
   background: #ffffff;
-  color: #1e293b;
+  color: #0f172a;
   border-radius: 16px;
   padding: 24px;
   max-width: 1280px;
   margin: 24px auto 48px auto;
   border: 1px solid #e2e8f0;
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
   box-sizing: border-box;
 }
 
@@ -28,9 +28,9 @@
 
 .map-title-group h2 {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: 1.2rem;
   font-weight: 700;
-  color: #14532d; /* สีเขียวเข้มธีมหลัก Rakkaew Ops */
+  color: #0f172a;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -38,11 +38,11 @@
 
 .map-title-group p {
   margin: 4px 0 0;
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   color: #64748b;
 }
 
-/* แถบปุ่มกรองและปุ่มปริ้น */
+/* แถบปุ่มกรองและปุ่มปริ้น (สไตล์มินิมอลสีเทาเข้ม-ขาวตามต้นแบบเว็บ) */
 .map-controls {
   display: flex;
   flex-wrap: wrap;
@@ -59,7 +59,7 @@
   font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
 }
 
 .filter-btn:hover {
@@ -68,29 +68,28 @@
 }
 
 .filter-btn.active {
-  background: #14532d;
+  background: #0f172a;
   color: #ffffff;
-  border-color: #14532d;
+  border-color: #0f172a;
 }
 
 .print-btn {
-  background: #15803d;
+  background: #1e293b;
   color: #ffffff;
-  border: none;
-  padding: 7px 14px;
+  border: 1px solid #0f172a;
+  padding: 6px 14px;
   border-radius: 10px;
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
   display: flex;
   align-items: center;
   gap: 6px;
-  box-shadow: 0 2px 6px rgba(21, 128, 61, 0.2);
-  transition: background 0.2s ease;
+  transition: background 0.18s ease;
 }
 
 .print-btn:hover {
-  background: #166534;
+  background: #334155;
 }
 
 /* กรอบแสดงแผนผัง */
@@ -100,7 +99,7 @@
   background: #f8fafc;
   border-radius: 12px;
   overflow: hidden;
-  border: 1px solid #cbd5e1;
+  border: 1px solid #e2e8f0;
 }
 
 #school-svg {
@@ -111,30 +110,25 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-/* สถานะของแต่ละอาคารใน SVG (ปรับจูนให้ลื่นไหลไม่กระตุกบน iPad/Safari) */
+/* สถานะของแต่ละอาคารใน SVG (นิ่งสนิทไม่ขยับ เพื่อความลื่นไหล 100% บน iPad) */
 .map-building {
   cursor: pointer;
-  will-change: transform, opacity;
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
-  transform-box: fill-box;
-  transform-origin: center bottom;
+  transition: opacity 0.22s ease;
 }
 
-/* เมื่อมีการกดเลือกตึกใดตึกหนึ่ง ตึกอื่นจะจางลงโดยไม่ใช้ filter หนักเครื่อง */
+/* เมื่อมีการกดเลือกตึกใดตึกหนึ่ง ตึกอื่นจะจางลงอย่างนุ่มนวล */
 #school-svg.has-selection .map-building:not(.selected) {
-  opacity: 0.32;
+  opacity: 0.35;
 }
 
-/* ตึกที่ถูกกดเลือก: ยกตัวสูงขึ้นและขยายเล็กน้อยอย่างนุ่มนวล */
 .map-building.selected {
   opacity: 1 !important;
-  transform: translateY(-9px) scale(1.035);
 }
 
-/* ไฮไลต์เส้นขอบสีทอง-เขียวแทนการใช้ drop-shadow ซ้อนทับ */
-.map-building.selected rect:first-of-type {
-  stroke: #facc15;
-  stroke-width: 2.5px;
+/* ไฮไลต์เส้นขอบอาคารที่ถูกเลือก */
+.map-building.selected rect.bldg-roof {
+  stroke: #0f172a;
+  stroke-width: 2.2px;
 }
 
 /* เมื่อกดปุ่ม Filter กรองประเภท */
@@ -142,30 +136,75 @@
   opacity: 0.22;
 }
 
-#school-svg.has-filter .map-building.highlighted rect:first-of-type {
-  stroke: #15803d;
-  stroke-width: 2.5px;
+#school-svg.has-filter .map-building.highlighted rect.bldg-roof {
+  stroke: #0f172a;
+  stroke-width: 2.2px;
 }
 
-/* การ์ดข้อมูลเมื่อกดเลือกตึก (การ์ดสีขาวขอบสะอาดตามธีมเว็บ) */
+/* =========================================
+   หมุดตำแหน่งและวงคลื่นเรดาร์ (Animated Pin & Pulse)
+   ========================================= */
+#map-pin-marker {
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+#map-pin-marker.active {
+  opacity: 1;
+}
+
+@keyframes radarPulse {
+  0% {
+    r: 8;
+    opacity: 0.75;
+    stroke-width: 2.5px;
+  }
+  100% {
+    r: 28;
+    opacity: 0;
+    stroke-width: 0.5px;
+  }
+}
+
+.pin-pulse-ring {
+  fill: none;
+  stroke: #0f172a;
+  animation: radarPulse 1.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes pinBounce {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.pin-head-group {
+  animation: pinBounce 1.4s ease-in-out infinite;
+}
+
+/* การ์ดข้อมูลเมื่อกดเลือกตึก (การ์ดสีขาวขอบบางเรียบหรูตามต้นแบบเว็บ) */
 .building-card {
   position: absolute;
   bottom: 16px;
   right: 16px;
   width: 330px;
   max-width: calc(100% - 32px);
-  background: rgba(255, 255, 255, 0.97);
+  background: rgba(255, 255, 255, 0.98);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   border: 1px solid #cbd5e1;
-  border-top: 4px solid #14532d;
+  border-top: 3px solid #0f172a;
   border-radius: 12px;
   padding: 16px;
-  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
+  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.12);
   transform: translateY(120%);
   opacity: 0;
   pointer-events: none;
-  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
   z-index: 20;
 }
 
@@ -188,20 +227,21 @@
   font-weight: 600;
   padding: 2px 10px;
   border-radius: 9999px;
-  background: #dcfce7;
-  color: #14532d;
+  background: #f1f5f9;
+  color: #334155;
+  border: 1px solid #e2e8f0;
   margin-bottom: 4px;
 }
 
 .card-title {
   margin: 0;
-  font-size: 1.08rem;
+  font-size: 1.05rem;
   font-weight: 700;
   color: #0f172a;
 }
 
 .card-close {
-  background: #f1f5f9;
+  background: #f8fafc;
   border: 1px solid #e2e8f0;
   color: #64748b;
   width: 28px;
@@ -210,18 +250,17 @@
   cursor: pointer;
   font-size: 1rem;
   line-height: 1;
-  transition: background 0.2s ease, color 0.2s ease;
+  transition: background 0.18s ease, color 0.18s ease;
 }
 
 .card-close:hover {
-  background: #fee2e2;
-  border-color: #fecaca;
-  color: #dc2626;
+  background: #f1f5f9;
+  color: #0f172a;
 }
 
 .card-desc {
   margin: 10px 0 14px;
-  font-size: 0.86rem;
+  font-size: 0.85rem;
   color: #475569;
   line-height: 1.55;
 }
@@ -229,22 +268,22 @@
 .card-link-btn {
   display: block;
   text-align: center;
-  background: #14532d;
+  background: #0f172a;
   color: #ffffff;
   font-weight: 600;
   text-decoration: none;
   padding: 9px 14px;
   border-radius: 8px;
-  font-size: 0.88rem;
-  transition: background 0.2s ease;
+  font-size: 0.86rem;
+  transition: background 0.18s ease;
 }
 
 .card-link-btn:hover {
-  background: #166534;
+  background: #334155;
 }
 
 .card-link-btn.disabled {
-  background: #f1f5f9;
+  background: #f8fafc;
   color: #94a3b8;
   border: 1px solid #e2e8f0;
   pointer-events: none;
@@ -274,7 +313,7 @@
   height: 14px;
   border-radius: 4px;
   display: inline-block;
-  border: 1px solid rgba(0, 0, 0, 0.1);
+  border: 1px solid rgba(15, 23, 42, 0.15);
 }
 
 /* =========================================
@@ -300,7 +339,7 @@
     padding: 0 !important;
     margin: 0 !important;
   }
-  .map-controls, .building-card {
+  .map-controls, .building-card, #map-pin-marker {
     display: none !important;
   }
   .map-title-group h2 {

@@ -88,6 +88,17 @@
     .ornament-blink-2 { animation: twinkle 2.8s infinite ease-in-out 0.7s; }
     .ornament-blink-3 { animation: twinkle 2.5s infinite ease-in-out 1.3s; }
   </style>
+<!-- =========================================================
+     ศูนย์กลางควบคุมธีมสีทั้งเว็บ (แก้รหัสสีตรงนี้ที่เดียว เปลี่ยนทั้งเว็บ)
+     ========================================================= -->
+<style>
+  :root {
+    /* ธีมปกติ (Minimal Slate): '#0f172a' และ '#334155' */
+    /* ธีมคริสต์มาส (Christmas): '#14532d' และ '#dc2626' */
+    --theme-primary: #14532d;   /* สีหลัก (แถบหัวข้อ / ปุ่มที่เลือก / หมุดแผนที่) */
+    --theme-accent: #dc2626;    /* สีรอง (ปุ่มเน้น / จุดแจ้งเตือน) */
+  }
+</style>
 </head>
 <body class="min-h-screen flex flex-col">
 

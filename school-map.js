@@ -140,19 +140,19 @@ const SCHOOL_BUILDINGS = {
     pin: [755, 315]
   },
 
-  // --- จุดบริการ (ห้องน้ำ / ป้อมยาม) ---
-  wc_all: {
-    name: "จุดห้องน้ำภายนอกอาคาร (7 จุด)",
+  // --- จุดบริการ (ห้องน้ำ) ---
+    wc_all: {
+    name: "จุดห้องน้ำภายนอกอาคาร (8 จุด)",
     category: "wc",
     badge: "ห้องน้ำ (WC)",
-    desc: "ห้องน้ำภายนอกกระจายตามจุดสำคัญ: ข้างอาคารวิทย์ 6, หลังอัฒจันทร์, ด้านล่างอาคารเรียน 3-4, ข้างโรงอาหาร (2 จุด) และทางเข้าสวนหลังโรงเรียน",
+    desc: "ห้องน้ำภายนอกกระจายตามจุดสำคัญ: ฝั่งถนนทางเข้าหน้าโรงเรียน (ใกล้โดม), ข้างอาคารวิทย์ 6, หลังอัฒจันทร์, ด้านล่างอาคารเรียน 3-4, ข้างโรงอาหาร (2 จุด) และทางเข้าสวนหลังโรงเรียน",
     pin: [294, 424]
   },
-  guard: {
-    name: "ป้อมยาม / จุดคัดกรอง",
-    category: "facility",
-    badge: "จุดรักษาความปลอดภัย",
-    desc: "จุดตรวจคนเข้า-ออกหลักบริเวณถนนทางเข้าโรงเรียน",
+    guard: {
+    name: "ห้องน้ำ (โซนหน้าโรงเรียน)",
+    category: "wc",
+    badge: "ห้องน้ำ (WC)",
+    desc: "อาคารห้องน้ำภายนอกบริเวณถนนทางเข้าหลัก ใกล้โซนโดมโรงเรียนและอาคารพุทธ",
     pin: [173, 429]
   }
 };
@@ -394,13 +394,13 @@ function initSchoolMap() {
         </g>
 
         <!-- =========================================================
-             8. ป้อมยาม & ห้องน้ำสีเหลืองนวลทุกจุด (พร้อมป้าย WC บนหลังคา)
+             8. ห้องน้ำภายนอกสีเหลืองนวลทุกจุด (พร้อมป้าย WC บนหลังคา)
              ========================================================= -->
-        <g class="map-building" data-id="guard" data-cat="facility">
-          <rect class="bldg-roof" x="165" y="415" width="16" height="28" rx="3" fill="#fef9c3" stroke="#ca8a04" stroke-width="1.2"/>
-          <text x="173" y="429" fill="#713f12" font-size="8" font-weight="700" text-anchor="middle" transform="rotate(90 173 429)">ป้อมยาม</text>
+        <g class="map-building" data-id="guard" data-cat="wc">
+          <rect class="bldg-roof" x="165" y="415" width="16" height="28" rx="3" fill="#fef08a" stroke="#a16207" stroke-width="1.2"/>
+          <text x="173" y="432" fill="#422006" font-size="8" font-weight="900" text-anchor="middle">WC</text>
         </g>
-
+        
         <g class="map-building" data-id="wc_all" data-cat="wc">
           <g transform="translate(242, 182)">
             <rect class="bldg-roof" x="0" y="0" width="24" height="18" rx="4" fill="#fef08a" stroke="#a16207" stroke-width="1.2"/>

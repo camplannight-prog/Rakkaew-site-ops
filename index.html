@@ -3,661 +3,691 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RAKKAEW OPS 2027 — Command Center</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <title>RAKKAEW OPS | ฝ่ายสถานที่และโสตทัศนูปกรณ์</title>
+  <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=3" />
   <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="school-map.css" />
+  <style>
+    :root {
+      --theme-primary: #143628;
+      --theme-accent: #b91c1c;
+    }
+    body {
+      font-family: 'Inter', 'IBM Plex Sans Thai', sans-serif;
+      background: linear-gradient(180deg, #f1f6f9 0%, #f8fafc 45%, #f3f7f5 100%);
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid #dce6e2;
+      box-shadow: 0 2px 6px rgba(15, 42, 29, 0.04);
+    }
+    .tab-active {
+      background-color: #143628;
+      color: #ffffff;
+    }
+    input[type="range"] {
+      accent-color: #b91c1c;
+    }
+    .marquee-wrapper {
+      overflow: hidden;
+      white-space: nowrap;
+      position: relative;
+      flex: 1;
+    }
+    .marquee-track {
+      display: inline-flex;
+      align-items: center;
+      gap: 2.5rem;
+      padding-left: 100%;
+      animation: marqueeScroll 28s linear infinite;
+    }
+    .marquee-wrapper:hover .marquee-track,
+    .marquee-wrapper:active .marquee-track {
+      animation-play-state: paused;
+    }
+    @keyframes marqueeScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-100%); }
+    }
+  </style>
 </head>
-<body>
-  <!-- แถบแจ้งเตือนฉุกเฉินเมื่อมี JS Error (ซ่อนอัตโนมัติถ้าปกติ) -->
-  <div id="fatalErrorBanner" class="hidden" style="background:#dc2626;color:#fff;padding:0.75rem 1rem;font-size:13px;font-weight:600;position:fixed;bottom:1rem;right:1rem;left:1rem;z-index:9999;border-radius:8px;box-shadow:0 10px 25px rgba(0,0,0,0.2);"></div>
+<body class="min-h-screen flex flex-col">
 
-  <div class="app-shell">
-    <!-- Overlay สำหรับปิด Sidebar บนมือถือ/iPad แนวตั้ง -->
-    <div class="sidebar-overlay hidden" id="sidebarOverlay"></div>
-
-    <!-- ==========================================
-         LEFT SIDEBAR NAVIGATION
-         ========================================== -->
-    <aside class="sidebar" id="sidebar">
-      <div class="sidebar-top">
-        <div class="brand">
-          <div class="brand-mark">RK</div>
-          <div class="brand-text">
-            <strong>RAKKAEW OPS</strong>
-            <span>2027 Command Center</span>
-          </div>
+  <!-- Header -->
+  <header class="bg-gradient-to-r from-[#0d281e] via-[#13382a] to-[#1b4332] text-white sticky top-0 z-40 border-b border-amber-500/25 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-red-600 to-red-700 border border-amber-300/60 flex items-center justify-center font-bold text-white shadow-xs">
+          RK
         </div>
-        <button type="button" class="icon-btn mobile-only" id="btnCloseSidebar" aria-label="ปิดเมนู">
-          <i data-lucide="x"></i>
-        </button>
+        <div>
+          <div class="flex items-center space-x-2">
+            <h1 class="font-semibold text-sm sm:text-base tracking-tight">RAKKAEW OPS</h1>
+            <span id="syncStatusBadge" class="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-medium px-2 py-0.5 rounded bg-black/30 text-amber-200 border border-amber-400/30">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+              <span>Connecting...</span>
+            </span>
+          </div>
+          <p class="text-[11px] text-emerald-200/80">รร.บรรหารแจ่มใสวิทยา 3 • 19–30 พ.ค. 2570</p>
+        </div>
       </div>
 
-      <!-- สถานะการซิงก์ Cloud Firestore -->
-      <div class="sync-badge" id="syncStatus">
-        <span class="status-dot"></span>
-        <span>กำลังเชื่อมต่อ...</span>
+      <div class="flex items-center space-x-2">
+        <div id="adminBadge" class="hidden items-center space-x-1.5 text-xs bg-amber-500/20 text-amber-300 border border-amber-400/40 px-2.5 py-1 rounded-md">
+          <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">โหมดทีมงาน</span>
+        </div>
+        <button onclick="handleAuthClick()" class="flex items-center space-x-1.5 text-xs font-medium bg-white/10 hover:bg-white/20 text-white px-3 py-2 rounded-lg border border-white/15 transition">
+          <i data-lucide="lock" class="w-3.5 h-3.5 text-amber-300"></i>
+          <span id="authBtnText">ปลดล็อกทีมงาน</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- แถบประกาศวิ่งจากปฏิทิน -->
+  <div class="bg-[#091c15] text-slate-200 border-b border-emerald-900/70 text-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-9 flex items-center gap-3">
+      <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-300 bg-red-600/25 border border-red-400/35 px-2 py-0.5 rounded shrink-0">
+        <i data-lucide="radio" class="w-3 h-3 text-red-400"></i>
+        <span>กำหนดการฝ่าย</span>
+      </span>
+      <div onclick="switchTab('calendar')" class="marquee-wrapper cursor-pointer" title="คลิกเพื่อเปิดปฏิทินเต็ม">
+        <div id="marqueeTrack" class="marquee-track text-xs text-slate-200">
+          <span>กำลังโหลดกำหนดการจากปฏิทิน...</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5 relative z-10">
+
+    <!-- กล่องนับถอยหลัง & เป้าหมายถัดไป -->
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
+      <div class="rounded-xl p-4 sm:p-5 bg-gradient-to-r from-[#123527] via-[#184432] to-[#7f1d1d] text-white border border-emerald-800/60 flex items-center justify-between gap-4 shadow-xs">
+        <div class="space-y-1">
+          <div class="flex items-center gap-1.5 text-amber-300 text-xs font-semibold">
+            <i data-lucide="timer" class="w-4 h-4"></i>
+            <span>นับถอยหลังวันเปิดค่ายรากแก้ว</span>
+          </div>
+          <p class="text-xs text-emerald-100/85">19–30 พฤษภาคม 2570 • จ.สุพรรณบุรี</p>
+        </div>
+        <div class="text-right shrink-0">
+          <div id="countdownValue" class="text-2xl sm:text-3xl font-bold text-white tracking-tight">- วัน</div>
+          <div id="countdownSub" class="text-[11px] text-amber-200">เหลือเวลาเตรียมงาน</div>
+        </div>
       </div>
 
-      <!-- เมนูหลัก -->
-      <nav class="nav-menu">
-        <span class="nav-label">Command Center</span>
-        <button type="button" class="nav-item active" data-tab="view-overview">
-          <i data-lucide="layout-dashboard"></i>
-          <span>ภาพรวม (Overview)</span>
+      <div onclick="switchTab('calendar')" class="glass-card rounded-xl p-4 sm:p-5 hover:border-red-400/60 transition cursor-pointer flex items-center justify-between gap-4">
+        <div class="space-y-1 min-w-0">
+          <div class="flex items-center gap-1.5 text-red-700 text-xs font-semibold">
+            <i data-lucide="flag" class="w-4 h-4 shrink-0"></i>
+            <span>เป้าหมายถัดไป (Next Milestone)</span>
+          </div>
+          <h3 id="nextMilestoneTitle" class="text-sm sm:text-base font-bold text-slate-900 truncate">กำลังตรวจสอบตาราง...</h3>
+          <p id="nextMilestoneDate" class="text-xs text-slate-500">-</p>
+        </div>
+        <div id="nextMilestoneBadge" class="px-3 py-1.5 rounded-lg bg-red-50 text-red-700 border border-red-200 text-xs font-bold shrink-0">
+          -
+        </div>
+      </div>
+    </section>
+
+    <!-- KPI Cards -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="glass-card rounded-xl p-4">
+        <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
+          <span>ความคืบหน้าภาพรวม</span>
+          <i data-lucide="activity" class="w-4 h-4 text-emerald-700"></i>
+        </div>
+        <div class="text-2xl font-bold text-slate-900" id="kpiOverall">0%</div>
+        <div class="w-full bg-slate-100 h-1.5 rounded-full mt-2 overflow-hidden">
+          <div id="kpiOverallBar" class="bg-emerald-700 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-xl p-4">
+        <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
+          <span>งานย่อยทั้งหมด</span>
+          <i data-lucide="layers" class="w-4 h-4 text-red-600"></i>
+        </div>
+        <div class="text-2xl font-bold text-slate-900" id="kpiTotalTasks">0</div>
+        <p class="text-[11px] text-slate-400 mt-1" id="kpiCompletedText">เสร็จสมบูรณ์ 0 รายการ</p>
+      </div>
+
+      <div class="glass-card rounded-xl p-4">
+        <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
+          <span>กำลังดำเนินการ</span>
+          <i data-lucide="loader" class="w-4 h-4 text-amber-500"></i>
+        </div>
+        <div class="text-2xl font-bold text-slate-900" id="kpiInProgress">0</div>
+        <p class="text-[11px] text-slate-400 mt-1">กำลังติดตามหน้างาน</p>
+      </div>
+
+      <div class="glass-card rounded-xl p-4">
+        <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
+          <span>กำลังพลฝ่าย</span>
+          <i data-lucide="users" class="w-4 h-4 text-emerald-700"></i>
+        </div>
+        <div class="text-2xl font-bold text-slate-900">6 คน</div>
+        <p class="text-[11px] text-slate-400 mt-1">ระบบหมุนเวียน (Pool System)</p>
+      </div>
+    </section>
+
+    <!-- แถบเมนูแท็บทั้ง 5 แท็บ (รวมแผนผังสถานที่) -->
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/90 pb-3">
+      <div class="flex space-x-1.5 bg-emerald-950/10 p-1 rounded-xl overflow-x-auto">
+        <button onclick="switchTab('projects')" id="tab-projects" class="tab-active px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center space-x-1.5 whitespace-nowrap">
+          <i data-lucide="folder-tree" class="w-4 h-4"></i>
+          <span>โครงสร้างงาน</span>
         </button>
-        <button type="button" class="nav-item" data-tab="view-tasks">
-          <i data-lucide="check-square"></i>
-          <span>งานทีม (4 สายงาน)</span>
-          <span class="nav-count" id="navTaskCount">0</span>
+        <button onclick="switchTab('calendar')" id="tab-calendar" class="text-slate-700 hover:text-slate-900 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center space-x-1.5 whitespace-nowrap">
+          <i data-lucide="calendar" class="w-4 h-4"></i>
+          <span>ปฏิทิน & Planner</span>
         </button>
-        <button type="button" class="nav-item" data-tab="view-map">
-          <i data-lucide="map"></i>
+        <button onclick="switchTab('map')" id="tab-map" class="text-slate-700 hover:text-slate-900 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center space-x-1.5 whitespace-nowrap">
+          <i data-lucide="map" class="w-4 h-4"></i>
           <span>แผนผังสถานที่</span>
         </button>
-        <button type="button" class="nav-item" data-tab="view-calendar">
-          <i data-lucide="calendar-days"></i>
-          <span>ปฏิทิน & นัดหมาย</span>
-        </button>
-
-        <span class="nav-label" style="margin-top:0.5rem;">คลังข้อมูล & บันทึก</span>
-        <button type="button" class="nav-item" data-tab="view-notices">
-          <i data-lucide="megaphone"></i>
-          <span>ประกาศ & ขอบเขตงาน</span>
-          <span class="nav-count" id="navNoticeCount">3</span>
-        </button>
-        <button type="button" class="nav-item" data-tab="view-activity">
-          <i data-lucide="history"></i>
-          <span>ประวัติการอัปเดต</span>
-        </button>
-        <button type="button" class="nav-item" data-tab="view-links">
-          <i data-lucide="link-2"></i>
+        <button onclick="switchTab('links')" id="tab-links" class="text-slate-700 hover:text-slate-900 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center space-x-1.5 whitespace-nowrap">
+          <i data-lucide="link" class="w-4 h-4"></i>
           <span>ลิงก์ & เอกสาร</span>
         </button>
-      </nav>
-
-      <!-- ส่วนล่างของ Sidebar: Countdown + ปุ่มปลดล็อกโหมดทีมงาน -->
-      <div class="sidebar-footer">
-        <div class="mini-countdown">
-          <div class="mc-top">
-            <i data-lucide="timer"></i>
-            <span>นับถอยหลังเปิดค่าย</span>
-          </div>
-          <strong id="cdDaysText">กำลังคำนวณ...</strong>
-          <small>19–30 พ.ค. 2570 • สุพรรณบุรี</small>
-        </div>
-
-        <button type="button" class="team-mini-btn" id="btnToggleTeamMode" title="คลิกเพื่อปลดล็อกหรือออกจากโหมดทีมงาน">
-          <div class="team-avatar">
-            <i data-lucide="lock" id="teamLockIcon"></i>
-          </div>
-          <div class="team-mini-info">
-            <strong id="teamModeTitle">โหมดผู้เข้าชม (อ่านอย่างเดียว)</strong>
-            <span id="teamModeSub">คลิกเพื่อปลดล็อกทีมงาน</span>
-          </div>
-          <i data-lucide="chevrons-up-down" class="chevron-muted"></i>
+        <button onclick="switchTab('scope')" id="tab-scope" class="text-slate-700 hover:text-slate-900 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center space-x-1.5 whitespace-nowrap">
+          <i data-lucide="book-open" class="w-4 h-4"></i>
+          <span>ขอบเขตงาน & คู่มือ</span>
         </button>
       </div>
-    </aside>
 
-    <!-- ==========================================
-         MAIN WORKSPACE
-         ========================================== -->
-    <div class="workspace">
-      <header class="topbar">
-        <div class="topbar-left">
-          <button type="button" class="icon-btn mobile-only" id="btnOpenSidebar" aria-label="เปิดเมนู">
-            <i data-lucide="menu"></i>
-          </button>
+      <div id="adminControls" class="hidden items-center space-x-2">
+        <button onclick="openNewTaskModal()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-medium px-3.5 py-2 rounded-lg shadow-sm transition flex items-center space-x-1.5">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>เพิ่มงานย่อย</span>
+        </button>
+        <button onclick="openEventModal()" class="bg-red-700 hover:bg-red-800 text-white text-xs sm:text-sm font-medium px-3.5 py-2 rounded-lg shadow-sm transition flex items-center space-x-1.5">
+          <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+          <span>เพิ่มกำหนดการ</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- แท็บ 1: โครงสร้างงาน -->
+    <section id="view-projects" class="view-panel space-y-4">
+      <div class="glass-card rounded-xl p-3 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div class="relative flex-1">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input type="text" id="taskSearchInput" oninput="handleTaskFilterChange()" placeholder="ค้นหาชื่องานย่อย หรือชื่อผู้รับผิดชอบ..." class="w-full pl-9 pr-3 py-1.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-emerald-600">
+        </div>
+        <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0">
+          <button onclick="setTaskStatusFilter('all')" id="filter-all" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#143628] text-white whitespace-nowrap transition">ทั้งหมด</button>
+          <button onclick="setTaskStatusFilter('open')" id="filter-open" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap transition">งานที่ยังว่าง (Pool)</button>
+          <button onclick="setTaskStatusFilter('progress')" id="filter-progress" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap transition">กำลังทำ</button>
+          <button onclick="setTaskStatusFilter('done')" id="filter-done" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap transition">เสร็จแล้ว</button>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between bg-white/95 px-4 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm">
+        <div class="flex items-center space-x-2 text-slate-600 overflow-x-auto" id="breadcrumb"></div>
+        <span class="text-[11px] text-slate-400 hidden sm:inline" id="hierarchyHint">คลิกที่หมวดงานเพื่อเปิดดูรายการด้านใน</span>
+      </div>
+      <div id="hierarchyContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- แท็บ 2: ปฏิทิน & Planner -->
+    <section id="view-calendar" class="view-panel hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="glass-card rounded-xl p-4 sm:p-5 lg:col-span-2 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <select id="calMonthSelect" onchange="handleMonthYearChange()" class="px-2.5 py-1.5 text-xs sm:text-sm font-bold text-slate-900 bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-600"></select>
+              <select id="calYearSelect" onchange="handleMonthYearChange()" class="px-2.5 py-1.5 text-xs sm:text-sm font-bold text-slate-900 bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-600">
+                <option value="2026">พ.ศ. 2569</option>
+                <option value="2027" selected>พ.ศ. 2570</option>
+                <option value="2028">พ.ศ. 2571</option>
+                <option value="2029">พ.ศ. 2572</option>
+              </select>
+            </div>
+            <div class="flex items-center space-x-1.5">
+              <button onclick="changeMonth(-1)" class="p-2 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600" title="เดือนก่อนหน้า">
+                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+              </button>
+              <button onclick="jumpToCampMonth()" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100">
+                เดือนค่าย (พ.ค. 70)
+              </button>
+              <button onclick="changeMonth(1)" class="p-2 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-600" title="เดือนถัดไป">
+                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-7 text-center text-[11px] font-semibold text-slate-500 border-b border-slate-200 pb-2">
+            <div class="text-red-500">อา.</div>
+            <div>จ.</div>
+            <div>อ.</div>
+            <div>พ.</div>
+            <div>พฤ.</div>
+            <div>ศ.</div>
+            <div class="text-blue-600">ส.</div>
+          </div>
+
+          <div id="calendarGrid" class="grid grid-cols-7 gap-1 sm:gap-1.5"></div>
+
+          <div class="flex flex-wrap items-center gap-3 pt-2 text-[11px] text-slate-500 border-t border-slate-100">
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span> ช่วงค่ายจริง (19–30 พ.ค.)</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span> ลงพื้นที่ / สำรวจ</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> ประชุม / เดดไลน์</span>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-xl p-4 sm:p-5 flex flex-col justify-between space-y-4">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-slate-900">รายการกำหนดการ (Planner)</h3>
+              <button onclick="openEventModal()" id="calAddInlineBtn" class="hidden text-xs font-medium text-emerald-700 hover:text-emerald-800 flex items-center gap-1">
+                <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+                <span>เพิ่มนัด</span>
+              </button>
+            </div>
+            <div id="agendaList" class="space-y-2.5 max-h-[420px] overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- แท็บ 3: แผนผังสถานที่ 2.5D (โรงเรียนบรรหารแจ่มใสวิทยา 3) -->
+    <section id="view-map" class="view-panel hidden">
+      <div id="school-map-section"></div>
+    </section>
+
+    <!-- แท็บ 4: ลิงก์ & เอกสาร -->
+    <section id="view-links" class="view-panel hidden space-y-4">
+      <div class="flex items-center justify-between bg-white/95 px-4 py-3 rounded-xl border border-slate-200">
+        <div class="flex items-center space-x-2.5">
+          <div class="w-8 h-8 rounded-lg bg-red-50 text-red-700 flex items-center justify-center shrink-0">
+            <i data-lucide="folder-kanban" class="w-4 h-4"></i>
+          </div>
           <div>
-            <h1 class="page-title" id="pageTitle">ภาพรวม (Overview)</h1>
-            <p class="page-subtitle" id="pageSubtitle">รร.บรรหารแจ่มใสวิทยา 3 • ฝ่ายสถานที่และโสตทัศนูปกรณ์ (6 คน)</p>
+            <h2 class="text-sm font-bold text-slate-900">ศูนย์รวมลิงก์ & เอกสารฝ่าย (Quick Links Hub)</h2>
+            <p class="text-[11px] text-slate-500">คลิกที่แถบรายการด้านล่างเพื่อเปิด Google Sheets, Drive หรือเอกสารที่เกี่ยวข้อง</p>
           </div>
         </div>
+        <button id="addQuickLinkBtn" onclick="openQuickLinkModal()" class="hidden items-center space-x-1.5 text-xs font-medium bg-emerald-700 hover:bg-emerald-800 text-white px-3.5 py-2 rounded-lg shadow-xs transition shrink-0">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>เพิ่มแถบลิงก์</span>
+        </button>
+      </div>
 
-        <div class="topbar-actions">
-          <button type="button" class="cmd-trigger" id="btnOpenCmd" title="ค้นหาด่วนข้ามทุกหน้า (Cmd+K / Ctrl+K)">
-            <i data-lucide="search"></i>
-            <span>ค้นหาด่วน...</span>
-            <span class="kbd-hint">⌘K</span>
-          </button>
-          <button type="button" class="btn btn-outline btn-sm admin-only hidden" id="btnExportBackup" title="สำรองข้อมูลทั้งหมดเป็นไฟล์ JSON">
-            <i data-lucide="download"></i>
-            <span>Backup</span>
-          </button>
-          <button type="button" class="btn btn-primary admin-only hidden" id="btnOpenTaskModal">
-            <i data-lucide="plus"></i>
-            <span>เพิ่มงานใหม่</span>
-          </button>
+      <div id="quickLinksContainer" class="flex flex-col gap-3"></div>
+    </section>
+
+    <!-- แท็บ 5: ขอบเขตงาน & คู่มือ -->
+    <section id="view-scope" class="view-panel hidden grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="glass-card rounded-xl p-5 space-y-3">
+        <div class="flex items-center space-x-2 text-emerald-700">
+          <i data-lucide="map-pin" class="w-5 h-5"></i>
+          <h3 class="font-bold text-slate-900">ขอบเขตงานสายสถานที่ (Site Operations)</h3>
         </div>
-      </header>
+        <ul class="text-xs sm:text-sm text-slate-600 space-y-2 list-disc pl-5">
+          <li>สำรวจและรวบรวมความต้องการใช้พื้นที่จากทั้ง 7 ฝ่ายของค่าย</li>
+          <li>จัดทำผังแบ่งโซน (Zone Layout): หอประชุม, ห้องเรียน, โรงอาหาร, จุดปฐมพยาบาล และพื้นที่พักผ่อน</li>
+          <li>ตรวจสอบความปลอดภัย ระบบไฟฟ้า เต้ารับ และจุดเสี่ยงภายในโรงเรียนบรรหารแจ่มใสวิทยา 3</li>
+          <li>บริหารจัดการอุปกรณ์กลาง การขนย้าย และการจัดเตรียมสถานที่ก่อน-หลังจบกิจกรรม</li>
+        </ul>
+      </div>
 
-      <main class="content-area">
-        <!-- แถบเป้าหมายถัดไป (Dynamic Next Milestone) -->
-        <div class="alert-strip" id="topAlertStrip">
-          <i data-lucide="flag"></i>
-          <div class="alert-text" id="nextMilestoneBanner">
-            <strong>เป้าหมายถัดไป:</strong> กำลังตรวจสอบกำหนดการในปฏิทิน...
-          </div>
-          <button type="button" class="alert-link" id="btnGoToCalendar">เปิดปฏิทิน</button>
+      <div class="glass-card rounded-xl p-5 space-y-3">
+        <div class="flex items-center space-x-2 text-red-700">
+          <i data-lucide="speaker" class="w-5 h-5"></i>
+          <h3 class="font-bold text-slate-900">ขอบเขตงานสายโสตทัศนูปกรณ์ (Audio & Visual)</h3>
         </div>
+        <ul class="text-xs sm:text-sm text-slate-600 space-y-2 list-disc pl-5">
+          <li>วางระบบเครื่องเสียง ไมโครโฟน และลำโพงสำหรับหอประชุมกลางและฐานกิจกรรม</li>
+          <li>ตรวจสอบความพร้อมของโปรเจกเตอร์ จอภาพ และสายสัญญาณเชื่อมต่อต่างๆ</li>
+          <li>จัดตารางเวรประจำจุดควบคุมเสียง (Sound Control) ตลอดช่วงค่าย 19–30 พ.ค. 2570</li>
+          <li>แก้ไขปัญหาเฉพาะหน้าด้านระบบภาพและเสียงร่วมกับฝ่ายกิจกรรมและพิธีการ</li>
+        </ul>
+      </div>
 
-        <!-- ==========================================
-             VIEW 1: EXECUTIVE OVERVIEW (BENTO GRID)
-             ========================================== -->
-                <!-- ==========================================
-             VIEW 3: แผนผังสถานที่ (2.5D Architectural Map)
-             ========================================== -->
-        <section id="view-map" class="view-panel hidden">
-          <div id="school-map-section"></div>
-        </section>
+      <div class="glass-card rounded-xl p-5 space-y-3 md:col-span-2 bg-[#123527] text-white border-emerald-900">
+        <div class="flex items-center space-x-2 text-amber-300">
+          <i data-lucide="users" class="w-5 h-5"></i>
+          <h3 class="font-bold">กติกาการทำงานแบบ Pool System (ทีมงาน 6 คน)</h3>
+        </div>
+        <p class="text-xs sm:text-sm text-emerald-100/90 leading-relaxed">
+          เนื่องจากหน้างานมีความแรนดอมสูง ฝ่ายเราไม่แบ่งหน้าที่ตายตัว แต่ใช้ระบบ <strong>"กระดานหยิบงานกลาง"</strong> ใครสะดวกหรือรับผิดชอบงานย่อยชิ้นไหน ให้ปลดล็อกโหมดทีมงานแล้วใส่ชื่อตัวเองในช่องผู้รับผิดชอบ พร้อมแปะลิงก์ Google Sheets / เอกสารของงานนั้นไว้ในระบบเสมอ
+        </p>
+      </div>
+    </section>
 
-        <!-- ==========================================
-             VIEW 2: งานทีม (4 สายงาน)
-             ========================================== -->
-        <section id="view-tasks" class="view-panel hidden">
-          <div class="summary-bar">
-            <div class="summary-stats">
-              <div class="stat-pill">ความคืบหน้า <strong id="kpiPercent">0%</strong></div>
-              <div class="stat-divider"></div>
-              <div class="stat-pill">ทั้งหมด <strong id="kpiTotalTasks">0</strong></div>
-              <div class="stat-pill">กำลังทำ <strong id="kpiDoingTasks">0</strong></div>
-              <div class="stat-pill">เสร็จแล้ว <strong id="kpiDoneTasks">0</strong></div>
-            </div>
-            <div class="progress-track">
-              <div class="progress-fill" id="kpiBar" style="width: 0%"></div>
-            </div>
-          </div>
+  </main>
 
-          <div class="table-toolbar">
-            <div class="search-box">
-              <i data-lucide="search"></i>
-              <input type="text" id="inputSearchTask" placeholder="ค้นหาชื่องาน, สายงาน หรือผู้รับผิดชอบ..." />
-            </div>
-            <div class="filter-group">
-              <button type="button" class="filter-chip active" data-filter="all">ทั้งหมด</button>
-              <button type="button" class="filter-chip" data-filter="todo">ยังไม่เริ่ม</button>
-              <button type="button" class="filter-chip" data-filter="doing">กำลังทำ</button>
-              <button type="button" class="filter-chip" data-filter="done">เสร็จแล้ว</button>
-            </div>
-          </div>
-
-          <div class="task-table-card">
-            <div class="task-table-head">
-              <div>ชื่องาน & เอกสารแนบ</div>
-              <div>ผู้รับผิดชอบ</div>
-              <div>สายงาน</div>
-              <div>สถานะ</div>
-              <div class="text-right">จัดการ</div>
-            </div>
-            <div id="taskList" class="task-table-body"></div>
-          </div>
-        </section>
-
-        <!-- ==========================================
-             VIEW 3: แผนผังสถานที่ (School Map ฉบับอัปเดต)
-             ========================================== -->
-        <section id="view-map" class="view-panel hidden">
-          <div class="section-toolbar">
-            <div>
-              <h2>แผนผังพื้นที่ปฏิบัติงาน รร.บรรหารแจ่มใสวิทยา 3</h2>
-              <p class="muted">คลิกที่อาคารหรือโซนต่างๆ เพื่อดูรายละเอียดการใช้พื้นที่ จุดปลั๊กไฟ และข้อควรระวัง</p>
-            </div>
-          </div>
-
-          <div class="map-layout">
-            <div class="map-canvas">
-              <div class="map-compass">
-                <span><strong>แผนผังโซนอาคารเรียน & จุดสำคัญ</strong> (คลิกเพื่อดูสเปกแต่ละจุด)</span>
-                <span>ทิศเหนือ ↑</span>
-              </div>
-
-              <!-- โซนบน: หอประชุมใหญ่ & โรงอาหาร -->
-              <div class="grid-2">
-                <div class="map-zone-block selected" data-zone="auditorium">
-                  <span class="map-tag">ZONE A • กิจกรรมรวม</span>
-                  <h4 style="font-size:14px;font-weight:700;">หอประชุมใหญ่</h4>
-                  <p class="muted" style="font-size:12px;">เวทีหลัก, ระบบเครื่องเสียงกลาง, โปรเจกเตอร์</p>
-                </div>
-                <div class="map-zone-block" data-zone="canteen">
-                  <span class="map-tag">ZONE C • โภชนาการ</span>
-                  <h4 style="font-size:14px;font-weight:700;">โรงอาหาร & จุดสวัสดิการ</h4>
-                  <p class="muted" style="font-size:12px;">พื้นที่รับประทานอาหาร, จุดเติมน้ำดื่ม</p>
-                </div>
-              </div>
-
-              <!-- โซนกลาง: อาคาร 1 + ห้องน้ำเก่า (วางแนวตั้งฉากด้านหลังอาคาร 1) -->
-              <div class="map-bldg-1-wrap">
-                <div class="old-restroom-perp" data-zone="old_restroom" title="วางตัวแนวตั้งฉากด้านหลังอาคาร 1">
-                  <div style="font-size:10px;font-weight:700;color:#0369a1;text-align:center;">ห้องน้ำเก่า (ตั้งฉาก)</div>
-                  <div class="restroom-unit">
-                    <strong>ห้องน้ำชาย</strong>
-                    <span>ติดอาคาร 1</span>
-                  </div>
-                  <div class="restroom-unit">
-                    <strong>ห้องน้ำหญิง</strong>
-                    <span>ถัดออกมา</span>
-                  </div>
-                </div>
-
-                <div class="map-zone-block" data-zone="building_1">
-                  <span class="map-tag">ZONE B1 • อาคารหลัก</span>
-                  <h4 style="font-size:14px;font-weight:700;">อาคารเรียนที่ 1 (Building 1)</h4>
-                  <p class="muted" style="font-size:12px;">ห้องเรียนฐานกิจกรรม & จุดประสานงาน (ด้านหลังมีห้องน้ำเก่าวางแนวตั้งฉาก)</p>
-                </div>
-              </div>
-
-              <!-- โซนล่าง: อาคาร 2 (มีห้องพยาบาล), อาคาร 3, กองอำนวยการ -->
-              <div class="map-buildings-row">
-                <div class="map-zone-block" data-zone="building_2">
-                  <span class="map-tag medical">+ ห้องพยาบาล</span>
-                  <h4 style="font-size:14px;font-weight:700;">อาคารเรียนที่ 2</h4>
-                  <p class="muted" style="font-size:12px;">ที่ตั้งห้องพยาบาล, ห้องพักน้องค่าย / ฐานย่อย</p>
-                </div>
-
-                <div class="map-zone-block" data-zone="building_3">
-                  <span class="map-tag">ZONE B3</span>
-                  <h4 style="font-size:14px;font-weight:700;">อาคารเรียนที่ 3</h4>
-                  <p class="muted" style="font-size:12px;">ห้องเรียน & พื้นที่สำรองสำหรับฝ่ายต่างๆ</p>
-                </div>
-
-                <div class="map-zone-block" data-zone="hq">
-                  <span class="map-tag">ZONE D • ศูนย์กลาง</span>
-                  <h4 style="font-size:14px;font-weight:700;">กองอำนวยการ & คลังอุปกรณ์</h4>
-                  <p class="muted" style="font-size:12px;">จุดเก็บเครื่องเสียงสำรอง, ปลั๊กพ่วง, วิทยุสื่อสาร</p>
-                </div>
-              </div>
-            </div>
-
-            <!-- กล่องรายละเอียดโซนที่เลือก -->
-            <div class="card" id="mapInspectorCard">
-              <div class="card-head-sm">
-                <h3 id="mapDetailTitle">หอประชุมใหญ่</h3>
-                <span class="phase-tag" id="mapDetailTag">ZONE A</span>
-              </div>
-              <div style="display:flex;flex-direction:column;gap:0.75rem;">
-                <div class="detail-note-box" id="mapDetailDesc">
-                  พื้นที่จัดพิธีเปิด-ปิด และกิจกรรมสันทนาการรวมทั้งหมด ต้องตรวจสอบจำนวนไมค์ลอย ปลั๊กพ่วงเวที และสาย HDMI/VGA เชื่อมต่อโปรเจกเตอร์
-                </div>
-                <div>
-                  <strong style="font-size:12px;color:var(--text-secondary);">รายการตรวจสอบหน้างาน (Checklist):</strong>
-                  <ul id="mapDetailChecklist" style="margin-top:0.4rem;padding-left:1.2rem;font-size:13px;color:var(--text-primary);display:flex;flex-direction:column;gap:0.3rem;"></ul>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- ==========================================
-             VIEW 4: ปฏิทิน (Google Calendar Style)
-             ========================================== -->
-        <section id="view-calendar" class="view-panel hidden">
-          <div class="gcal-layout">
-            <div class="card gcal-main">
-              <div class="gcal-toolbar">
-                <div class="gcal-nav-left">
-                  <button type="button" class="btn btn-outline btn-sm" id="calJumpCamp">เดือนค่าย (พ.ค. 70)</button>
-                  <div class="arrow-group">
-                    <button type="button" class="icon-btn" id="calPrevMonth" aria-label="เดือนก่อนหน้า"><i data-lucide="chevron-left"></i></button>
-                    <button type="button" class="icon-btn" id="calNextMonth" aria-label="เดือนถัดไป"><i data-lucide="chevron-right"></i></button>
-                  </div>
-                  <h2 class="gcal-title" id="gcalMonthTitle">พฤษภาคม 2570</h2>
-                </div>
-                <div class="gcal-nav-right">
-                  <select id="calMonthSelect" class="select-sm"></select>
-                  <select id="calYearSelect" class="select-sm"></select>
-                  <button type="button" class="btn btn-primary btn-sm admin-only hidden" id="btnOpenEventModal">
-                    <i data-lucide="plus"></i>
-                    <span>เพิ่มนัดหมาย</span>
-                  </button>
-                </div>
-              </div>
-
-              <div class="gcal-weekdays">
-                <div class="is-sun">อา.</div>
-                <div>จ.</div>
-                <div>อ.</div>
-                <div>พ.</div>
-                <div>พฤ.</div>
-                <div>ศ.</div>
-                <div>ส.</div>
-              </div>
-              <div class="gcal-grid" id="calDaysGrid"></div>
-            </div>
-
-            <div class="card gcal-agenda">
-              <div class="card-head-sm">
-                <h3>กำหนดการทั้งหมด</h3>
-              </div>
-              <div id="plannerList" class="agenda-list"></div>
-            </div>
-          </div>
-        </section>
-
-        <!-- ==========================================
-             VIEW 5: ประกาศ & ขอบเขตงาน
-             ========================================== -->
-        <section id="view-notices" class="view-panel hidden">
-          <div class="section-toolbar">
-            <div>
-              <h2>ประกาศ & ขอบเขตงานฝ่ายสถานที่และโสตฯ</h2>
-              <p class="muted">คู่มือการปฏิบัติงานทั้ง 2 สายงานและประกาศสำคัญภายในทีม</p>
-            </div>
-            <button type="button" class="btn btn-primary admin-only hidden" id="btnOpenNoticeModal">
-              <i data-lucide="plus"></i>
-              <span>เขียนประกาศใหม่</span>
-            </button>
-          </div>
-          <div class="notice-grid" id="announceCardsGrid"></div>
-        </section>
-
-        <!-- ==========================================
-             VIEW 6: ประวัติการอัปเดต (Activity Log)
-             ========================================== -->
-        <section id="view-activity" class="view-panel hidden">
-          <div class="card">
-            <div class="card-head-sm">
-              <h3>ประวัติความเคลื่อนไหวของทีม (Audit Log)</h3>
-              <span class="live-pill">Real-time</span>
-            </div>
-            <div id="activityFeed" class="activity-list"></div>
-          </div>
-        </section>
-
-        <!-- ==========================================
-             VIEW 7: ลิงก์ & เอกสาร
-             ========================================== -->
-        <section id="view-links" class="view-panel hidden">
-          <div class="section-toolbar">
-            <div>
-              <h2>ลิงก์ & เอกสารกลาง (Quick Links Hub)</h2>
-              <p class="muted">รวมตาราง Google Sheets สำรวจ 7 ฝ่าย โฟลเดอร์ Drive และเอกสารสำคัญ</p>
-            </div>
-            <button type="button" class="btn btn-primary admin-only hidden" id="btnOpenLinkModal">
-              <i data-lucide="plus"></i>
-              <span>เพิ่มลิงก์ใหม่</span>
-            </button>
-          </div>
-          <div class="links-list" id="linkGrid"></div>
-        </section>
-      </main>
+  <!-- Modal เพิ่ม/แก้ไขลิงก์ -->
+  <div id="quickLinkModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="qlModalHeading" class="text-base font-bold text-slate-900">เพิ่มแถบลิงก์ใหม่</h3>
+        <button onclick="closeQuickLinkModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="font-medium text-slate-700">ชื่อหัวข้อลิงก์</label>
+          <input type="text" id="qlTitle" class="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg" placeholder="เช่น ตารางเช็กยอดอุปกรณ์กลาง (Google Sheets)">
+        </div>
+        <div>
+          <label class="font-medium text-slate-700">URL ลิงก์ปลายทาง</label>
+          <input type="url" id="qlUrl" class="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg" placeholder="https://docs.google.com/...">
+        </div>
+        <div>
+          <label class="font-medium text-slate-700">หมวดไอคอน</label>
+          <select id="qlIcon" class="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg bg-white">
+            <option value="file-spreadsheet">ตารางข้อมูล / Google Sheets</option>
+            <option value="folder-open">โฟลเดอร์ไฟล์ / Google Drive</option>
+            <option value="map">แผนผังสถานที่ / รูปภาพ</option>
+            <option value="file-text">เอกสาร / คู่มือ / สไลด์</option>
+            <option value="link">ลิงก์ทั่วไป</option>
+          </select>
+        </div>
+      </div>
+      <div class="flex items-center justify-between pt-2">
+        <button type="button" id="qlDeleteBtn" onclick="deleteCurrentQuickLink()" class="hidden items-center space-x-1 text-xs text-red-600 hover:bg-red-50 px-3 py-2 rounded-lg font-medium">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          <span>ลบแถบลิงก์นี้</span>
+        </button>
+        <div class="flex space-x-2 ml-auto">
+          <button type="button" onclick="closeQuickLinkModal()" class="px-3 py-2 text-xs text-slate-600 hover:bg-slate-100 rounded-lg">ยกเลิก</button>
+          <button type="button" onclick="saveQuickLink()" class="px-4 py-2 text-xs font-medium bg-emerald-700 text-white rounded-lg hover:bg-emerald-800">บันทึกลิงก์</button>
+        </div>
+      </div>
     </div>
   </div>
 
-  <!-- ==========================================
-       SLIDE-OVER DRAWER: รายละเอียดงาน & บันทึกความคืบหน้า
-       ========================================== -->
-  <div id="taskDrawerBackdrop" class="drawer-backdrop hidden">
-    <div class="drawer-panel">
-      <div class="drawer-head">
+  <!-- Modal รายละเอียดและแก้ไขการ์ดงาน -->
+  <div id="detailModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center z-50 p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-xl border border-slate-200 space-y-4 my-auto max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-2">
         <div>
-          <span class="phase-tag" id="tdDivision">PR & Survey</span>
-          <h3 id="tdTitle" style="margin-top:0.3rem;font-size:16px;">ชื่องาน</h3>
+          <span id="modalCategoryBadge" class="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-100 text-slate-600">หมวดหมู่</span>
+          <h3 id="modalTitle" class="text-base sm:text-lg font-bold text-slate-900 mt-1">ชื่องานย่อย</h3>
         </div>
-        <button type="button" class="icon-btn" data-close="taskDrawerBackdrop"><i data-lucide="x"></i></button>
+        <button onclick="closeDetailModal()" class="text-slate-400 hover:text-slate-600 p-1 shrink-0">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
       </div>
 
-      <div class="drawer-body">
-        <div class="td-meta-row">
-          <span>ผู้รับผิดชอบ: <strong id="tdAssignee">-</strong></span>
-          <select id="tdStatusSelect" class="select-sm admin-only hidden" style="width:auto;">
-            <option value="todo">ยังไม่เริ่ม</option>
-            <option value="doing">กำลังทำ</option>
-            <option value="done">เสร็จแล้ว</option>
-          </select>
-          <span id="tdStatusReadOnly" class="status-pill todo">ยังไม่เริ่ม</span>
+      <div class="space-y-3 text-xs sm:text-sm">
+        <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200/80">
+          <p class="text-xs font-semibold text-slate-500 mb-1">รายละเอียดการดำเนินงาน</p>
+          <p id="modalDesc" class="text-slate-700 leading-relaxed whitespace-pre-line"></p>
         </div>
 
-        <div id="tdDocLinkBox" class="hidden">
-          <a id="tdDocLinkAnchor" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline" style="width:100%;justify-content:center;">
-            <i data-lucide="external-link"></i>
-            <span>เปิดดูเอกสาร / Google Sheets ที่แนบไว้</span>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+            <p class="text-xs text-slate-500">ผู้รับผิดชอบปัจจุบัน</p>
+            <p id="modalAssignee" class="font-semibold text-slate-900 mt-0.5">-</p>
+          </div>
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+            <p class="text-xs text-slate-500">ความคืบหน้า</p>
+            <p id="modalProgressText" class="font-semibold text-emerald-700 mt-0.5">0%</p>
+          </div>
+        </div>
+
+        <div id="modalLinkBox" class="pt-1">
+          <a id="modalExternalLink" href="#" target="_blank" rel="noopener noreferrer" class="w-full flex items-center justify-center space-x-2 bg-[#143628] hover:bg-emerald-900 text-white font-medium py-2.5 px-4 rounded-xl transition">
+            <i data-lucide="external-link" class="w-4 h-4"></i>
+            <span>เปิดดูเอกสาร / ตารางข้อมูลต้นทาง</span>
           </a>
         </div>
+      </div>
 
-        <div class="td-updates-section">
-          <h4>บันทึกความคืบหน้า (Progress Log)</h4>
-          <div id="tdUpdatesList" class="td-updates-list"></div>
+      <div id="modalAdminEdit" class="hidden pt-3 border-t border-slate-200 space-y-3 text-xs">
+        <p class="font-bold text-amber-700 flex items-center space-x-1">
+          <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+          <span>แก้ไขข้อมูลการ์ดงานนี้</span>
+        </p>
+
+        <div>
+          <label class="font-medium text-slate-700">ชื่องานย่อย</label>
+          <input type="text" id="editTitle" class="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg">
         </div>
 
-        <form id="progressForm" class="admin-only hidden" style="margin-top:auto;padding-top:0.85rem;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:0.6rem;">
-          <div class="grid-2">
-            <input type="text" id="inputUpdaterName" placeholder="ชื่อผู้อัปเดต (เช่น เป้อ)" required />
-            <input type="text" id="inputProgressNote" placeholder="พิมพ์โน้ตความคืบหน้า..." required />
+        <div>
+          <label class="font-medium text-slate-700">หมวดหมู่งานหลัก</label>
+          <select id="editCatId" class="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg bg-white"></select>
+        </div>
+
+        <div>
+          <label class="font-medium text-slate-700">รายละเอียดงาน</label>
+          <textarea id="editDesc" rows="3" class="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg"></textarea>
+        </div>
+
+        <div>
+          <label class="font-medium text-slate-700">ผู้รับผิดชอบ (หยิบงาน)</label>
+          <input type="text" id="editAssignee" class="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg" placeholder="ระบุชื่อเล่น">
+        </div>
+
+        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
+          <div class="flex justify-between items-center">
+            <label class="font-semibold text-slate-700">ความคืบหน้า (%)</label>
+            <span id="editProgressLabel" class="font-bold text-emerald-700 text-sm">0%</span>
           </div>
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <button type="button" class="btn btn-danger-ghost btn-sm" id="btnDeleteTask">ลบงานนี้</button>
-            <button type="submit" class="btn btn-primary btn-sm">บันทึกอัปเดต</button>
+          <input type="range" id="editProgressSlider" min="0" max="100" step="5" oninput="syncProgressSlider(this.value)" class="w-full cursor-pointer">
+          <div class="flex justify-between gap-1.5 pt-1">
+            <button type="button" onclick="syncProgressSlider(0)" class="flex-1 py-1 rounded bg-white border border-slate-200 hover:bg-slate-100 text-[11px]">0% (รอเริ่ม)</button>
+            <button type="button" onclick="syncProgressSlider(50)" class="flex-1 py-1 rounded bg-white border border-slate-200 hover:bg-slate-100 text-[11px]">50% (กำลังทำ)</button>
+            <button type="button" onclick="syncProgressSlider(100)" class="flex-1 py-1 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 hover:bg-emerald-100 text-[11px] font-medium">100% (เสร็จ)</button>
           </div>
-        </form>
+        </div>
+
+        <div>
+          <label class="font-medium text-slate-700">ลิงก์เอกสาร / Google Sheets (ถ้ามี)</label>
+          <input type="url" id="editLink" class="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg" placeholder="https://docs.google.com/...">
+        </div>
+
+        <div class="flex items-center justify-between pt-3 border-t border-slate-100">
+          <button type="button" onclick="deleteCurrentTask()" class="flex items-center space-x-1 text-red-600 hover:bg-red-50 px-3 py-2 rounded-lg font-medium transition">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            <span>ลบการ์ดนี้</span>
+          </button>
+          <div class="flex space-x-2">
+            <button type="button" onclick="closeDetailModal()" class="px-3 py-2 text-slate-600 hover:bg-slate-100 rounded-lg">ยกเลิก</button>
+            <button type="button" onclick="saveTaskEdit()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-medium px-4 py-2 rounded-lg shadow-xs">บันทึกการแก้ไข</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- ==========================================
-       COMMAND PALETTE (⌘K)
-       ========================================== -->
-  <div id="cmdModal" class="modal-backdrop hidden">
-    <div class="cmd-box">
-      <div class="cmd-input-wrap">
-        <i data-lucide="search"></i>
-        <input type="text" id="cmdSearchInput" placeholder="พิมพ์คำค้นหางาน, นัดหมาย, โซนสถานที่ หรือลิงก์เอกสาร..." />
-        <button type="button" class="icon-btn" data-close="cmdModal"><i data-lucide="x"></i></button>
+  <!-- Modal เพิ่ม/แก้ไขกำหนดการปฏิทิน -->
+  <div id="eventModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="eventModalHeading" class="text-base font-bold text-slate-900">เพิ่มกำหนดการใหม่</h3>
+        <button onclick="closeEventModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
-      <div class="cmd-results" id="cmdResultsList"></div>
-    </div>
-  </div>
-
-  <!-- ==========================================
-       MODALS อื่นๆ
-       ========================================== -->
-  <div id="authModal" class="modal-backdrop hidden">
-    <div class="modal-box" style="max-width:380px;">
-      <div class="modal-head">
-        <h3>ปลดล็อกโหมดทีมงาน (6 คน)</h3>
-        <button type="button" class="icon-btn" data-close="authModal"><i data-lucide="x"></i></button>
-      </div>
-      <form id="authForm" class="modal-form">
-        <p class="muted">กรอกรหัสผ่านของฝ่ายสถานที่และโสตฯ เพื่อเปิดสิทธิ์เพิ่ม แก้ไข และบันทึกข้อมูล</p>
-        <div class="field">
-          <label>รหัสผ่านทีมงาน</label>
-          <input type="password" id="inputAdminPasscode" placeholder="กรอกรหัสผ่าน 4 หลัก" required />
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="font-medium text-slate-700">หัวข้อกำหนดการ / นัดหมาย</label>
+          <input type="text" id="evTitle" class="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg" placeholder="เช่น ประชุมสรุปผังหอประชุมใหญ่">
         </div>
-        <div class="modal-foot">
-          <button type="button" class="btn btn-outline" data-close="authModal">ยกเลิก</button>
-          <button type="submit" class="btn btn-primary">ยืนยันตัวตน</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <div id="taskModal" class="modal-backdrop hidden">
-    <div class="modal-box">
-      <div class="modal-head">
-        <h3>เพิ่มงานใหม่</h3>
-        <button type="button" class="icon-btn" data-close="taskModal"><i data-lucide="x"></i></button>
-      </div>
-      <form id="taskForm" class="modal-form">
-        <div class="field">
-          <label>ชื่องาน</label>
-          <input type="text" id="inputTaskTitle" placeholder="เช่น เช็กจำนวนไมค์ลอยในหอประชุมใหญ่" required />
-        </div>
-        <div class="grid-2">
-          <div class="field">
-            <label>ผู้รับผิดชอบ</label>
-            <input type="text" id="inputTaskAssignee" placeholder="เช่น เป้อ (หรือเว้น Pool)" required />
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="font-medium text-slate-700">วันที่</label>
+            <input type="date" id="evDate" class="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg">
           </div>
-          <div class="field">
-            <label>สายงานหลัก</label>
-            <select id="inputTaskDivision">
-              <option value="PR & Survey">PR & Survey (สำรวจ/ประสานงาน)</option>
-              <option value="Audio & Visual">Audio & Visual (เครื่องเสียง/โสตฯ)</option>
-              <option value="Site Layout & Safety">Site Layout & Safety (ผัง/ปลอดภัย)</option>
-              <option value="Equipment & Logistics">Equipment & Logistics (อุปกรณ์กลาง)</option>
-            </select>
+          <div>
+            <label class="font-medium text-slate-700">เวลา (ไม่บังคับ)</label>
+            <input type="text" id="evTime" class="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg" placeholder="เช่น 18:00 - 19:30">
           </div>
         </div>
-        <div class="grid-2">
-          <div class="field">
-            <label>สถานะเริ่มต้น</label>
-            <select id="inputTaskStatus">
-              <option value="todo">ยังไม่เริ่ม</option>
-              <option value="doing">กำลังทำ</option>
-              <option value="done">เสร็จแล้ว</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>ลิงก์เอกสาร / Sheets (ถ้ามี)</label>
-            <input type="url" id="inputTaskDocUrl" placeholder="https://docs.google.com/..." />
-          </div>
-        </div>
-        <div class="modal-foot">
-          <button type="button" class="btn btn-outline" data-close="taskModal">ยกเลิก</button>
-          <button type="submit" class="btn btn-primary">สร้างงาน</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <div id="noticeModal" class="modal-backdrop hidden">
-    <div class="modal-box">
-      <div class="modal-head">
-        <h3>เขียนประกาศใหม่</h3>
-        <button type="button" class="icon-btn" data-close="noticeModal"><i data-lucide="x"></i></button>
-      </div>
-      <form id="announceForm" class="modal-form">
-        <div class="field">
-          <label>หมวดหมู่</label>
-          <select id="inputAnnounceCategory">
-            <option value="DEADLINE">เดดไลน์ด่วน</option>
-            <option value="MEETING">นัดประชุม / ลงพื้นที่</option>
-            <option value="SCOPE">ขอบเขตงาน / กติกา</option>
-            <option value="NOTICE">ประกาศทั่วไป</option>
+        <div>
+          <label class="font-medium text-slate-700">ประเภทกิจกรรม</label>
+          <select id="evType" class="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg bg-white">
+            <option value="meeting">ประชุม / เดดไลน์ส่งงาน (สีเหลือง)</option>
+            <option value="survey">ลงพื้นที่ / สำรวจสถานที่ (สีน้ำเงิน)</option>
+            <option value="camp">ช่วงวันค่ายจริง / ปฏิบัติงานหน้างาน (สีเขียว)</option>
           </select>
         </div>
-        <div class="field">
-          <label>หัวข้อประกาศ</label>
-          <input type="text" id="inputAnnounceTitle" placeholder="เช่น สรุปความต้องการห้องจากฝ่ายวิชาการ" required />
+        <div>
+          <label class="font-medium text-slate-700">รายละเอียดเพิ่มเติม</label>
+          <textarea id="evNote" rows="2" class="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg" placeholder="สถานที่ประชุม หรือสิ่งที่ต้องเตรียม..."></textarea>
         </div>
-        <div class="field">
-          <label>รายละเอียด</label>
-          <textarea id="inputAnnounceText" rows="3" placeholder="รายละเอียดที่ต้องการแจ้งเพื่อนในฝ่าย..." required></textarea>
-        </div>
-        <div class="modal-foot">
-          <button type="button" class="btn btn-outline" data-close="noticeModal">ยกเลิก</button>
-          <button type="submit" class="btn btn-primary">โพสต์ประกาศ</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <div id="linkModal" class="modal-backdrop hidden">
-    <div class="modal-box">
-      <div class="modal-head">
-        <h3>เพิ่มลิงก์เอกสารกลาง</h3>
-        <button type="button" class="icon-btn" data-close="linkModal"><i data-lucide="x"></i></button>
       </div>
-      <form id="linkForm" class="modal-form">
-        <div class="field">
-          <label>ชื่อเอกสาร / ลิงก์</label>
-          <input type="text" id="inputLinkLabel" placeholder="เช่น ตารางเช็กยอดอุปกรณ์กลาง (Google Sheets)" required />
-        </div>
-        <div class="field">
-          <label>URL ปลายทาง</label>
-          <input type="url" id="inputLinkUrl" placeholder="https://..." required />
-        </div>
-        <div class="modal-foot">
-          <button type="button" class="btn btn-outline" data-close="linkModal">ยกเลิก</button>
-          <button type="submit" class="btn btn-primary">บันทึกลิงก์</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <div id="eventModal" class="modal-backdrop hidden">
-    <div class="modal-box">
-      <div class="modal-head">
-        <h3>เพิ่มนัดหมายปฏิทิน</h3>
-        <button type="button" class="icon-btn" data-close="eventModal"><i data-lucide="x"></i></button>
-      </div>
-      <form id="eventForm" class="modal-form">
-        <div class="field">
-          <label>หัวข้อกิจกรรม</label>
-          <input type="text" id="inputEventTitle" placeholder="เช่น ลงพื้นที่สำรวจจุดปลั๊กไฟหอประชุม" required />
-        </div>
-        <div class="grid-2">
-          <div class="field">
-            <label>วันที่เริ่มต้น</label>
-            <input type="date" id="inputEventDate" required />
-          </div>
-          <div class="field">
-            <label>วันที่สิ้นสุด</label>
-            <input type="date" id="inputEventEndDate" required />
-          </div>
-        </div>
-        <div class="grid-2">
-          <div class="field">
-            <label>เวลา</label>
-            <input type="text" id="inputEventTime" placeholder="เช่น 18:00 - 19:30 น." value="18:00 น." />
-          </div>
-          <div class="field">
-            <label>ป้ายสี</label>
-            <select id="inputEventColor">
-              <option value="neutral">สีดำ/เทา (ประชุมฝ่าย)</option>
-              <option value="blue">สีฟ้า (ลงพื้นที่ / สำรวจสถานที่)</option>
-              <option value="emerald">สีเขียว (ช่วงปฏิบัติงานค่าย)</option>
-              <option value="rose">สีแดง/ชมพู (เดดไลน์สำคัญ)</option>
-            </select>
-          </div>
-        </div>
-        <div class="field">
-          <label>รายละเอียดเพิ่มเติม</label>
-          <textarea id="inputEventNote" rows="2" placeholder="สถานที่ หรือสิ่งที่ต้องเตรียม..."></textarea>
-        </div>
-        <div class="modal-foot">
-          <button type="button" class="btn btn-outline" data-close="eventModal">ยกเลิก</button>
-          <button type="submit" class="btn btn-primary">บันทึกลงปฏิทิน</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <div id="eventDetailModal" class="modal-backdrop hidden">
-    <div class="modal-box">
-      <div class="modal-head">
-        <span class="phase-tag" id="detailColorBadge">กำหนดการ</span>
-        <button type="button" class="icon-btn" data-close="eventDetailModal"><i data-lucide="x"></i></button>
-      </div>
-      <div class="modal-body-pad">
-        <h3 id="detailTitle" style="font-size:1.1rem;margin-bottom:0.25rem;">ชื่อกิจกรรม</h3>
-        <p id="detailDateTime" class="muted" style="margin-bottom:0.75rem;">วันที่และเวลา</p>
-        <div class="detail-note-box" id="detailNote">รายละเอียด</div>
-        <div class="modal-foot" style="padding:0;border:none;margin-top:1rem;">
-          <button type="button" class="btn btn-danger-ghost btn-sm admin-only hidden" id="btnDeleteEvent" style="margin-right:auto;">ลบกำหนดการนี้</button>
-          <button type="button" class="btn btn-primary btn-sm" data-close="eventDetailModal">ปิด</button>
+      <div class="flex items-center justify-between pt-2">
+        <button type="button" id="evDeleteBtn" onclick="deleteCurrentEvent()" class="hidden items-center space-x-1 text-xs text-red-600 hover:bg-red-50 px-3 py-2 rounded-lg font-medium">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          <span>ลบกำหนดการ</span>
+        </button>
+        <div class="flex space-x-2 ml-auto">
+          <button type="button" onclick="closeEventModal()" class="px-3 py-2 text-xs text-slate-600 hover:bg-slate-100 rounded-lg">ยกเลิก</button>
+          <button type="button" onclick="saveEvent()" class="px-4 py-2 text-xs font-medium bg-emerald-700 text-white rounded-lg hover:bg-emerald-800">บันทึกกำหนดการ</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- ตัวดักจับ Error ระดับหน้าจอ เพื่อป้องกันการค้างเงียบ -->
-  <script>
-    function showFatalError(msg) {
-      var el = document.getElementById("fatalErrorBanner");
-      if (el) {
-        el.textContent = "ตรวจพบข้อผิดพลาด: " + msg;
-        el.classList.remove("hidden");
+  <!-- Modal ยืนยันรหัสทีมงาน -->
+  <div id="adminModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200 space-y-4">
+      <h3 class="text-base font-bold text-slate-900">ยืนยันตัวตนทีมงาน (6 คน)</h3>
+      <p class="text-xs text-slate-500">กรอกรหัสผ่านของฝ่ายเพื่อเปิดสิทธิ์เพิ่ม แก้ไข และลบข้อมูล</p>
+      <input type="password" id="passcodeInput" onkeydown="if(event.key==='Enter') verifyPasscode()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:border-emerald-600" placeholder="รหัสผ่าน 4 หลัก">
+      <div class="flex justify-end space-x-2">
+        <button type="button" onclick="closeAdminModal()" class="px-3 py-1.5 text-xs text-slate-600 hover:bg-slate-100 rounded-lg">ยกเลิก</button>
+        <button type="button" onclick="verifyPasscode()" class="px-4 py-1.5 text-xs font-medium bg-[#143628] text-white rounded-lg hover:bg-emerald-900">ยืนยัน</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal เพิ่มงานย่อยใหม่ -->
+  <div id="newTaskModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">เพิ่มรายการงานย่อยใหม่</h3>
+        <button onclick="closeNewTaskModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="font-medium text-slate-700">เลือกหมวดหมู่งานหลัก</label>
+          <select id="newCatId" class="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg bg-white"></select>
+        </div>
+        <div>
+          <label class="font-medium text-slate-700">ชื่องานย่อย</label>
+          <input type="text" id="newTitle" class="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg" placeholder="เช่น เช็กจำนวนไมค์ลอยในหอประชุม">
+        </div>
+        <div>
+          <label class="font-medium text-slate-700">รายละเอียดงาน</label>
+          <textarea id="newDesc" rows="3" class="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg" placeholder="อธิบายสิ่งที่ต้องทำหรือข้อควรระวัง..."></textarea>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="font-medium text-slate-700">ผู้รับผิดชอบ (ถ้ามี)</label>
+            <input type="text" id="newAssignee" class="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg" placeholder="เว้นว่างได้ (Pool)">
+          </div>
+          <div>
+            <label class="font-medium text-slate-700">ความคืบหน้าเริ่มต้น (%)</label>
+            <input type="number" id="newProgress" value="0" min="0" max="100" class="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg">
+          </div>
+        </div>
+        <div>
+          <label class="font-medium text-slate-700">ลิงก์เอกสาร / Google Sheets (ถ้ามี)</label>
+          <input type="url" id="newLink" class="w-full mt-1 px-3 py-2 border border-slate-300 rounded-lg" placeholder="https://docs.google.com/...">
+        </div>
+      </div>
+      <div class="flex justify-end space-x-2 pt-2">
+        <button onclick="closeNewTaskModal()" class="px-3 py-2 text-xs text-slate-600 hover:bg-slate-100 rounded-lg">ยกเลิก</button>
+        <button onclick="createNewTask()" class="px-4 py-2 text-xs font-medium bg-emerald-700 text-white rounded-lg hover:bg-emerald-800">สร้างรายการงาน</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- โหลดแผนผัง 2.5D และแอปหลัก -->
+  <script src="school-map.js?v=2"></script>
+  <script type="module" src="./app.js?v=3"></script>
+
+  <!-- ระบบย้ายข้อมูลเก่าจาก Realtime Database (rakkaew_ops_v3) เข้า Firestore อัตโนมัติ -->
+  <script type="module">
+    import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, get } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const cfg = {
+      apiKey: "AIzaSyD6Kimv-61jE1ZjNCmVSaYuqI2VMNALgsE",
+      authDomain: "rakkaew-ops.firebaseapp.com",
+      databaseURL: "https://rakkaew-ops-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "rakkaew-ops",
+      storageBucket: "rakkaew-ops.firebasestorage.app",
+      messagingSenderId: "213098421680",
+      appId: "1:213098421680:web:a98e7bca7e16de25b58a75"
+    };
+
+    const app = getApps().length ? getApps()[0] : initializeApp(cfg);
+    const rtdb = getDatabase(app);
+    const fs = getFirestore(app);
+
+    const catToDivision = {
+      "cat-pr": "PR & Survey",
+      "cat-av": "Audio & Visual",
+      "cat-layout": "Site Layout & Safety",
+      "cat-logistics": "Equipment & Logistics"
+    };
+
+    async function migrateLegacyIfNeeded() {
+      try {
+        const targetRef = doc(fs, "rakkaew_ops", "main");
+        const snap = await getDoc(targetRef);
+        const currentData = snap.exists() ? snap.data() : {};
+
+        if (currentData.migratedFromV3) return;
+
+        const oldSnap = await get(ref(rtdb, "rakkaew_ops_v3"));
+        if (!oldSnap.exists()) return;
+        const oldVal = oldSnap.val();
+
+        const oldTasks = oldVal.tasks ? Object.values(oldVal.tasks) : [];
+        const mappedTasks = oldTasks.map((t) => ({
+          id: t.id || "t-" + Date.now() + Math.random().toString(36).slice(2, 6),
+          title: t.title || "งานไม่มีชื่อ",
+          assignee: t.assignee || "Pool",
+          division: catToDivision[t.catId] || "PR & Survey",
+          status: Number(t.progress) >= 100 ? "done" : Number(t.progress) > 0 ? "doing" : "todo",
+          docUrl: t.link || "",
+          updates: t.desc ? [{ author: "ระบบเดิม", note: t.desc, time: "ข้อมูลตั้งต้น" }] : []
+        }));
+
+        const oldLinks = oldVal.quickLinks ? Object.values(oldVal.quickLinks) : [];
+        const mappedLinks = oldLinks.map((l) => ({
+          id: l.id || "ql-" + Date.now(),
+          label: l.title || l.label || "เอกสารลิงก์",
+          url: l.url || ""
+        }));
+
+        const oldEvents = oldVal.events ? Object.values(oldVal.events) : [];
+        const mappedEvents = oldEvents.map((e) => ({
+          id: e.id || "ev-" + Date.now(),
+          title: e.title || "",
+          date: e.date || "",
+          endDate: e.date || "",
+          time: e.time || "",
+          color: e.type === "camp" ? "emerald" : e.type === "survey" ? "blue" : "neutral",
+          note: e.note || ""
+        }));
+
+        await setDoc(targetRef, {
+          ...currentData,
+          tasks: mappedTasks.length ? mappedTasks : (currentData.tasks || []),
+          links: mappedLinks.length ? mappedLinks : (currentData.links || []),
+          events: mappedEvents.length ? mappedEvents : (currentData.events || []),
+          migratedFromV3: true
+        }, { merge: true });
+      } catch (err) {
+        console.warn("Legacy migration check:", err);
       }
     }
-    window.addEventListener("error", function(e) {
-      showFatalError(e.message + " (" + (e.filename || "script") + ":" + e.lineno + ")");
-    });
-    window.addEventListener("unhandledrejection", function(e) {
-      showFatalError(e.reason && e.reason.message ? e.reason.message : String(e.reason));
-    });
+
+    migrateLegacyIfNeeded();
   </script>
-  <script type="module" src="app.js?v=3"></script>
 </body>
 </html>

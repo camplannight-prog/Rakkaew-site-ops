@@ -147,64 +147,11 @@
         <!-- ==========================================
              VIEW 1: EXECUTIVE OVERVIEW (BENTO GRID)
              ========================================== -->
-        <section id="view-overview" class="view-panel active">
-          <div class="bento-kpi-row">
-            <div class="bento-stat-card">
-              <div class="bento-stat-top">
-                <span>ความคืบหน้าภาพรวม</span>
-                <i data-lucide="activity"></i>
-              </div>
-              <div class="bento-stat-val" id="ovPercent">0%</div>
-              <div class="progress-track">
-                <div class="progress-fill" id="ovBar" style="width: 0%"></div>
-              </div>
-            </div>
-
-            <div class="bento-stat-card">
-              <div class="bento-stat-top">
-                <span>งานทั้งหมดในระบบ</span>
-                <i data-lucide="layers"></i>
-              </div>
-              <div class="bento-stat-val" id="ovTotal">0</div>
-              <div class="bento-stat-sub" id="ovDoneSub">เสร็จสมบูรณ์ 0 รายการ</div>
-            </div>
-
-            <div class="bento-stat-card">
-              <div class="bento-stat-top">
-                <span>กำลังดำเนินการ</span>
-                <i data-lucide="loader"></i>
-              </div>
-              <div class="bento-stat-val" id="ovDoing">0</div>
-              <div class="bento-stat-sub">กำลังติดตามหน้างาน</div>
-            </div>
-
-            <div class="bento-stat-card">
-              <div class="bento-stat-top">
-                <span>ความพร้อมโซนสถานที่</span>
-                <i data-lucide="map-pin"></i>
-              </div>
-              <div class="bento-stat-val" id="ovVenueReady">0 / 4</div>
-              <div class="bento-stat-sub">จุดหลักใน รร.บรรหารฯ 3</div>
-            </div>
-          </div>
-
-          <div class="bento-main-grid">
-            <div class="card">
-              <div class="bento-card-head">
-                <h3>ความคืบหน้าแยกตาม 4 สายงาน (Division Breakdown)</h3>
-                <button type="button" class="btn btn-outline btn-sm" id="btnGoTasksFromOv">ดูตารางงาน</button>
-              </div>
-              <div class="division-bars" id="divisionBarsContainer"></div>
-            </div>
-
-            <div class="card">
-              <div class="bento-card-head">
-                <h3>สถานะความพร้อมพื้นที่ (Venue Readiness)</h3>
-                <button type="button" class="btn btn-outline btn-sm" id="btnGoMapFromOv">เปิดแผนผัง</button>
-              </div>
-              <div class="venue-list" id="venueReadinessList"></div>
-            </div>
-          </div>
+                <!-- ==========================================
+             VIEW 3: แผนผังสถานที่ (2.5D Architectural Map)
+             ========================================== -->
+        <section id="view-map" class="view-panel hidden">
+          <div id="school-map-section"></div>
         </section>
 
         <!-- ==========================================

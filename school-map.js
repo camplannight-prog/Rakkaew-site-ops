@@ -1,6 +1,6 @@
 /* =====================================================================
    RAKKAEW-OPS : ฐานข้อมูลอาคาร & แผนผัง 2.5D (ARCHITECTURAL MINIMAL UI)
-   ฉบับตัดช่องแนบลิงก์ออก แสดงเฉพาะรายละเอียดพื้นที่แต่ละจุด
+   โรงเรียนบรรหารแจ่มใสวิทยา 3 จ.สุพรรณบุรี
    ===================================================================== */
 
 const SCHOOL_BUILDINGS = {
@@ -9,7 +9,7 @@ const SCHOOL_BUILDINGS = {
     name: "อาคารเรียน 1",
     category: "academic",
     badge: "อาคารเรียน",
-    desc: "อาคารเรียนหลักโซนหน้า ภายในอาคารเรียนมีห้องน้ำให้บริการ",
+    desc: "อาคารเรียนหลักโซนหน้า รร.บรรหารแจ่มใสวิทยา 3 ภายในอาคารเรียนมีห้องน้ำให้บริการ",
     pin: [224, 300]
   },
   b2: {
@@ -23,7 +23,7 @@ const SCHOOL_BUILDINGS = {
     name: "อาคารเรียน 3 (จุดปฐมพยาบาล)",
     category: "medical",
     badge: "อาคารเรียน + จุดพยาบาล",
-    desc: "มีจุดปฐมพยาบาลหลัก (+) ตั้งอยู่ และมีห้องน้ำภายในอาคาร",
+    desc: "ที่ตั้งจุดปฐมพยาบาลหลัก (+) ของค่ายรากแก้ว และมีห้องน้ำภายในอาคาร",
     pin: [350, 300]
   },
   b4: {
@@ -53,7 +53,7 @@ const SCHOOL_BUILDINGS = {
     name: "โดมโรงเรียน",
     category: "activity",
     badge: "ลานกิจกรรมในร่ม",
-    desc: "อาคารโดมหลังคาโค้งขนาดใหญ่ ฝั่งถนนหมายเลข 3502 เหมาะสำหรับรวมพลและจัดกิจกรรม",
+    desc: "อาคารโดมหลังคาโค้งขนาดใหญ่ เหมาะสำหรับรวมพลและจัดกิจกรรมกลางแจ้งในร่ม",
     pin: [123, 284]
   },
   field: {
@@ -90,7 +90,7 @@ const SCHOOL_BUILDINGS = {
     name: "ห้องประชุม 2 ชั้น",
     category: "activity",
     badge: "หอประชุม",
-    desc: "อาคารห้องประชุมขนาดใหญ่ 2 ชั้น",
+    desc: "อาคารห้องประชุมขนาดใหญ่ 2 ชั้น สำหรับพิธีการและกิจกรรมรวม",
     pin: [379, 443]
   },
 
@@ -99,7 +99,7 @@ const SCHOOL_BUILDINGS = {
     name: "อาคารพุทธ",
     category: "special",
     badge: "อาคารกิจกรรมศาสนา",
-    desc: "อาคารหลังคาทรงจั่วสีส้มอิฐ โซนด้านหน้าฝั่งถนน 3502",
+    desc: "อาคารหลังคาทรงจั่วสีส้มอิฐ โซนด้านหน้าโรงเรียน",
     pin: [100, 472]
   },
   band: {
@@ -129,7 +129,7 @@ const SCHOOL_BUILDINGS = {
     name: "บ้านพักครู",
     category: "facility",
     badge: "โซนที่พักอาศัย",
-    desc: "กลุ่มบ้านพักครูแนวยาวติดซอยบรรหารปันน้ำใจ",
+    desc: "กลุ่มบ้านพักครูแนวยาวโซนด้านหลัง",
     pin: [1020, 310]
   },
   garden: {
@@ -141,70 +141,64 @@ const SCHOOL_BUILDINGS = {
   },
 
   // --- จุดบริการ (ห้องน้ำ) ---
-    wc_all: {
+  wc_all: {
     name: "จุดห้องน้ำภายนอกอาคาร (8 จุด)",
     category: "wc",
     badge: "ห้องน้ำ (WC)",
-    desc: "ห้องน้ำภายนอกกระจายตามจุดสำคัญ: ฝั่งถนนทางเข้าหน้าโรงเรียน (ใกล้โดม), ข้างอาคารวิทย์ 6, หลังอัฒจันทร์, ด้านล่างอาคารเรียน 3-4, ข้างโรงอาหาร (2 จุด) และทางเข้าสวนหลังโรงเรียน",
+    desc: "ห้องน้ำภายนอกกระจายตามจุดสำคัญ: โซนทางเข้าหน้าโรงเรียน (ใกล้โดม), ข้างอาคารวิทย์ 6, หลังอัฒจันทร์, ด้านล่างอาคารเรียน 3-4, ข้างโรงอาหาร (2 จุด) และทางเข้าสวนหลังโรงเรียน",
     pin: [294, 424]
   },
-    guard: {
+  guard: {
     name: "ห้องน้ำ (โซนหน้าโรงเรียน)",
     category: "wc",
     badge: "ห้องน้ำ (WC)",
-    desc: "อาคารห้องน้ำภายนอกบริเวณถนนทางเข้าหลัก ใกล้โซนโดมโรงเรียนและอาคารพุทธ",
+    desc: "อาคารห้องน้ำภายนอกบริเวณทางเข้าหลัก ใกล้โซนโดมโรงเรียนและอาคารพุทธ",
     pin: [173, 429]
   }
 };
 
-// ฟังก์ชันวาดแผนผัง 2.5D โทนสถาปัตยกรรมเรียบง่าย + ระบบปักหมุดเรดาร์
-function initSchoolMap() {
+window.initSchoolMap = function () {
   const container = document.getElementById("school-map-section");
-  if (!container) return;
+  if (!container || container.dataset.rendered === "true") return;
+  container.dataset.rendered = "true";
 
   container.innerHTML = `
     <div class="map-header">
       <div class="map-title-group">
-        <h2>🗺️ แผนผังโรงเรียนอนุบาลด่านช้าง (2.5D Architectural Map)</h2>
-        <p>พื้นที่ 180 ไร่ • แตะที่อาคารเพื่อปักหมุดและดูรายละเอียดข้อมูลพื้นที่</p>
+        <h2>🗺️ แผนผังโรงเรียนบรรหารแจ่มใสวิทยา 3 (2.5D Architectural Map)</h2>
+        <p>จ.สุพรรณบุรี • แตะที่อาคารเพื่อปักหมุดและดูรายละเอียดข้อมูลพื้นที่</p>
       </div>
       <div class="map-controls">
-        <button class="filter-btn active" data-filter="all">ทั้งหมด</button>
-        <button class="filter-btn" data-filter="academic">อาคารเรียน</button>
-        <button class="filter-btn" data-filter="wc">ห้องน้ำ (WC)</button>
-        <button class="filter-btn" data-filter="medical">จุดพยาบาล (+)</button>
-        <button class="filter-btn" data-filter="unexplored">พื้นที่ตกสำรวจ</button>
-        <button class="print-btn" onclick="window.print()">🖨️ ปริ้นผัง A4</button>
+        <button type="button" class="filter-btn active" data-filter="all">ทั้งหมด</button>
+        <button type="button" class="filter-btn" data-filter="academic">อาคารเรียน</button>
+        <button type="button" class="filter-btn" data-filter="wc">ห้องน้ำ (WC)</button>
+        <button type="button" class="filter-btn" data-filter="medical">จุดพยาบาล (+)</button>
+        <button type="button" class="filter-btn" data-filter="unexplored">พื้นที่ตกสำรวจ</button>
+        <button type="button" class="print-btn" onclick="window.print()">🖨️ ปริ้นผัง A4</button>
       </div>
     </div>
 
     <div class="map-viewport" id="map-viewport">
       <svg id="school-svg" viewBox="0 0 1100 620" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <!-- ลายหญ้าสนามฟุตบอลโทนมินิมอล -->
           <pattern id="pitchStripes" width="20" height="20" patternUnits="userSpaceOnUse">
             <rect width="10" height="20" fill="#e2f5ea" fill-opacity="0.6"/>
             <rect x="10" width="10" height="20" fill="#d1fae5" fill-opacity="0.6"/>
           </pattern>
         </defs>
 
-        <!-- พื้นหลังรอบนอก -->
         <rect x="0" y="0" width="1100" height="620" fill="#f1f5f9"/>
-
-        <!-- พื้นหลังบริเวณโรงเรียน (การ์ดสีขาวขอบเทาอ่อนเรียบง่าย) -->
         <rect x="35" y="35" width="1015" height="550" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
 
-        <!-- ถนนหลักภายนอก (โทนเทาอ่อนสะอาดตา ไม่มีเส้นจราจร) -->
         <rect x="0" y="0" width="35" height="620" fill="#e2e8f0"/>
-        <text x="18" y="310" fill="#475569" font-size="13" font-weight="700" text-anchor="middle" transform="rotate(-90 18 310)">ถนนหมายเลข 3502</text>
+        <text x="18" y="310" fill="#475569" font-size="13" font-weight="700" text-anchor="middle" transform="rotate(-90 18 310)">ถนนด้านหน้าโรงเรียน</text>
 
         <rect x="35" y="0" width="1065" height="35" fill="#e2e8f0"/>
-        <text x="680" y="22" fill="#334155" font-size="14" font-weight="700" text-anchor="middle">ซอยบรรหารปันน้ำใจ</text>
+        <text x="680" y="22" fill="#334155" font-size="14" font-weight="700" text-anchor="middle">ซอยข้างโรงเรียน</text>
 
         <rect x="1050" y="35" width="50" height="585" fill="#e2e8f0"/>
-        <text x="1075" y="330" fill="#334155" font-size="14" font-weight="700" text-anchor="middle" transform="rotate(90 1075 330)">ซอยบรรหารปันน้ำใจ</text>
+        <text x="1075" y="330" fill="#334155" font-size="14" font-weight="700" text-anchor="middle" transform="rotate(90 1075 330)">แนวเขตด้านหลังโรงเรียน</text>
 
-        <!-- เข็มทิศมินิมอล (ทิศเหนือชี้ไปทางซ้ายตามต้นฉบับ) -->
         <g transform="translate(975, 72)">
           <circle cx="0" cy="0" r="22" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
           <polygon points="-16,0 4,-5 0,0 4,5" fill="#0f172a"/>
@@ -212,9 +206,6 @@ function initSchoolMap() {
           <text x="-32" y="4" fill="#0f172a" font-size="13" font-weight="900">N</text>
         </g>
 
-        <!-- =========================================================
-             โครงข่ายถนนคอนกรีตภายในโรงเรียน (สีเทาคอนกรีตอ่อน เรียบเนียน)
-             ========================================================= -->
         <g fill="#cbd5e1">
           <rect x="185" y="45" width="16" height="530"/>
           <rect x="495" y="75" width="16" height="500"/>
@@ -227,21 +218,16 @@ function initSchoolMap() {
           <rect x="511" y="315" width="495" height="12"/>
         </g>
 
-        <!-- =========================================================
-             1. สวนหลังโรงเรียน & พื้นที่ตกสำรวจ (โทนเขียวซอฟต์พาสเทล)
-             ========================================================= -->
         <g class="map-building" data-id="garden" data-cat="unexplored">
           <rect class="bldg-roof" x="515" y="45" width="485" height="265" rx="8" fill="#ecfdf5" stroke="#d1fae5" stroke-width="1.5"/>
           <rect class="bldg-roof" x="515" y="332" width="485" height="240" rx="8" fill="#ecfdf5" stroke="#d1fae5" stroke-width="1.5"/>
 
-          <!-- จุดพื้นที่ตกสำรวจ (โทนเทาเข้มมินิมอล) -->
           <rect x="695" y="332" width="22" height="22" rx="3" fill="#334155" stroke="#ffffff" stroke-width="1.5"/>
           <rect x="422" y="425" width="22" height="20" rx="3" fill="#334155" stroke="#ffffff" stroke-width="1.5"/>
           <rect x="424" y="450" width="26" height="20" rx="3" fill="#334155" stroke="#ffffff" stroke-width="1.5"/>
           <rect x="460" y="458" width="20" height="38" rx="3" fill="#334155" stroke="#ffffff" stroke-width="1.5"/>
           <rect x="352" y="542" width="32" height="24" rx="3" fill="#334155" stroke="#ffffff" stroke-width="1.5"/>
 
-          <!-- พุ่มไม้สถาปัตยกรรม 2.5D -->
           <g fill="#bbf7d0">
             <circle cx="580" cy="110" r="14"/><circle cx="592" cy="116" r="11"/>
             <circle cx="880" cy="140" r="16"/><circle cx="895" cy="148" r="12"/>
@@ -253,18 +239,12 @@ function initSchoolMap() {
           <text x="755" y="478" fill="#475569" font-size="12" font-weight="600" text-anchor="middle">(จุดสีเทาเข้ม = พื้นที่ตกสำรวจ)</text>
         </g>
 
-        <!-- =========================================================
-             2. บ้านพักครู (โทนโมโนโครมเทาอ่อน Slate)
-             ========================================================= -->
         <g class="map-building" data-id="teacherHouse" data-cat="facility">
           <rect x="1008" y="52" width="32" height="522" rx="4" fill="#cbd5e1"/>
           <rect class="bldg-roof" x="1004" y="46" width="32" height="522" rx="4" fill="#64748b" stroke="#e2e8f0" stroke-width="1"/>
           <text x="1020" y="310" fill="#ffffff" font-size="13" font-weight="700" text-anchor="middle" transform="rotate(90 1020 310)">บ้านพักครู</text>
         </g>
 
-        <!-- =========================================================
-             3. โดมโรงเรียน (โครงสร้างหลังคาโค้งโทนเทาเรียบหรู)
-             ========================================================= -->
         <g class="map-building" data-id="dome" data-cat="activity">
           <rect x="96" y="215" width="62" height="152" rx="18" fill="#cbd5e1"/>
           <rect class="bldg-roof" x="92" y="208" width="62" height="152" rx="18" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5"/>
@@ -272,9 +252,6 @@ function initSchoolMap() {
           <text x="123" y="288" fill="#1e293b" font-size="14" font-weight="700" text-anchor="middle" transform="rotate(90 123 288)">โดมโรงเรียน</text>
         </g>
 
-        <!-- =========================================================
-             4. สนามฟุตบอล & อัฒจันทร์
-             ========================================================= -->
         <g class="map-building" data-id="field" data-cat="activity">
           <rect class="bldg-roof" x="255" y="48" width="225" height="145" rx="6" fill="#ecfdf5" stroke="#a7f3d0" stroke-width="1.5"/>
           <rect x="255" y="48" width="225" height="145" rx="6" fill="url(#pitchStripes)"/>
@@ -291,9 +268,6 @@ function initSchoolMap() {
           <text x="366" y="216" fill="#f8fafc" font-size="11" font-weight="600" text-anchor="middle">อัฒจันทร์</text>
         </g>
 
-        <!-- =========================================================
-             5. อาคารเรียน 1 - 6 (โทนสีเทา-น้ำเงินสถาปัตยกรรม Slate Architectural)
-             ========================================================= -->
         <g class="map-building" data-id="b6" data-cat="academic">
           <rect x="208" y="55" width="32" height="132" rx="4" fill="#94a3b8"/>
           <rect class="bldg-roof" x="204" y="49" width="32" height="132" rx="4" fill="#334155" stroke="#cbd5e1" stroke-width="1"/>
@@ -320,7 +294,6 @@ function initSchoolMap() {
           <rect class="bldg-roof" x="334" y="236" width="32" height="128" rx="4" fill="#475569" stroke="#fecaca" stroke-width="1.5"/>
           <line x1="350" y1="236" x2="350" y2="364" stroke="#334155" stroke-width="1.5"/>
           <text x="350" y="292" fill="#ffffff" font-size="12" font-weight="700" text-anchor="middle" transform="rotate(90 350 292)">อาคารเรียน 3</text>
-          <!-- ป้ายสัญลักษณ์จุดปฐมพยาบาล (+) -->
           <g transform="translate(350, 342)">
             <circle cx="0" cy="0" r="11" fill="#ffffff" stroke="#dc2626" stroke-width="2"/>
             <rect x="-2.5" y="-7" width="5" height="14" fill="#dc2626"/>
@@ -342,9 +315,6 @@ function initSchoolMap() {
           <text x="466" y="300" fill="#ffffff" font-size="12" font-weight="700" text-anchor="middle" transform="rotate(90 466 300)">อาคารเรียน 5</text>
         </g>
 
-        <!-- =========================================================
-             6. อาคารพุทธ & กลุ่มห้องวงโย + อาคารช่าง 2 หลัง (โทนพาสเทลเรียบหรู)
-             ========================================================= -->
         <g class="map-building" data-id="buddhist" data-cat="special">
           <rect x="82" y="445" width="44" height="66" rx="4" fill="#cbd5e1"/>
           <rect class="bldg-roof" x="78" y="439" width="44" height="66" rx="4" fill="#fed7aa" stroke="#fb923c" stroke-width="1.2"/>
@@ -370,9 +340,6 @@ function initSchoolMap() {
           <text x="297" y="541" fill="#ffffff" font-size="10" font-weight="600" text-anchor="middle" transform="rotate(90 297 541)">อาคารช่าง 2</text>
         </g>
 
-        <!-- =========================================================
-             7. โรงอาหาร & ห้องประชุม 2 หลัง
-             ========================================================= -->
         <g class="map-building" data-id="canteen" data-cat="facility">
           <rect x="212" y="415" width="66" height="68" rx="4" fill="#cbd5e1"/>
           <rect class="bldg-roof" x="208" y="410" width="66" height="68" rx="4" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.2"/>
@@ -393,9 +360,6 @@ function initSchoolMap() {
           <text x="379" y="443" fill="#0f172a" font-size="11" font-weight="700" text-anchor="middle" transform="rotate(90 379 443)">ห้องประชุม 2 ชั้น</text>
         </g>
 
-        <!-- =========================================================
-             8. ห้องน้ำภายนอกสีเหลืองนวลทุกจุด (พร้อมป้าย WC บนหลังคา)
-             ========================================================= -->
         <g class="map-building" data-id="guard" data-cat="wc">
           <rect class="bldg-roof" x="165" y="415" width="16" height="28" rx="3" fill="#fef08a" stroke="#a16207" stroke-width="1.2"/>
           <text x="173" y="432" fill="#422006" font-size="8" font-weight="900" text-anchor="middle">WC</text>
@@ -432,9 +396,6 @@ function initSchoolMap() {
           </g>
         </g>
 
-        <!-- =========================================================
-             9. หมุดตำแหน่ง + วงคลื่นเรดาร์ (แสดงเมื่อกดเลือกอาคาร)
-             ========================================================= -->
         <g id="map-pin-marker" transform="translate(0, 0)">
           <circle class="pin-pulse-ring" cx="0" cy="0" r="12"/>
           <circle cx="0" cy="0" r="5" fill="#0f172a" stroke="#ffffff" stroke-width="1.5"/>
@@ -445,20 +406,18 @@ function initSchoolMap() {
         </g>
       </svg>
 
-      <!-- การ์ดเด้งแสดงข้อมูลเมื่อกดเลือกตึก (แสดงเฉพาะชื่อ หมวดหมู่ และรายละเอียด) -->
       <div class="building-card" id="building-card">
         <div class="card-header">
           <div>
             <span class="card-badge" id="card-badge">หมวดหมู่</span>
             <h3 class="card-title" id="card-title">ชื่ออาคาร</h3>
           </div>
-          <button class="card-close" id="card-close" title="ปิดหน้าต่าง">×</button>
+          <button type="button" class="card-close" id="card-close" title="ปิดหน้าต่าง">×</button>
         </div>
         <p class="card-desc" id="card-desc">รายละเอียดอาคาร</p>
       </div>
     </div>
 
-    <!-- คำอธิบายสัญลักษณ์ -->
     <div class="map-legend">
       <div class="legend-item"><span class="legend-dot" style="background:#475569;"></span> อาคารเรียน (มีห้องน้ำภายใน)</div>
       <div class="legend-item"><span class="legend-dot" style="background:#fed7aa;"></span> อาคารพุทธ</div>
@@ -470,7 +429,7 @@ function initSchoolMap() {
   `;
 
   setupMapInteractions();
-}
+};
 
 function setupMapInteractions() {
   const svg = document.getElementById("school-svg");
@@ -487,7 +446,6 @@ function setupMapInteractions() {
     if (pinMarker) pinMarker.classList.remove("active");
   }
 
-  // จังหวะที่ 1: แตะ/คลิกเลือกอาคาร -> ปักหมุดเรดาร์ + เด้งการ์ดข้อมูล
   buildings.forEach(bldg => {
     bldg.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -512,11 +470,9 @@ function setupMapInteractions() {
     });
   });
 
-  // จังหวะที่ 2: แตะพื้นที่ว่างบนแผนที่หรือปุ่มกากบาทเพื่อปิด
   svg.addEventListener("click", clearSelection);
   closeBtn.addEventListener("click", clearSelection);
 
-  // ระบบปุ่มกรองจุดสำคัญ (Filter)
   filterBtns.forEach(btn => {
     btn.addEventListener("click", () => {
       clearSelection();
@@ -544,5 +500,6 @@ function setupMapInteractions() {
   });
 }
 
-// เริ่มทำงานอัตโนมัติเมื่อโหลดหน้าเว็บเสร็จ
-document.addEventListener("DOMContentLoaded", initSchoolMap);
+document.addEventListener("DOMContentLoaded", () => {
+  if (window.initSchoolMap) window.initSchoolMap();
+});

@@ -7,10 +7,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=3" />
   <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body>
+  <!-- แถบแจ้งเตือนฉุกเฉินเมื่อมี JS Error (ซ่อนอัตโนมัติถ้าปกติ) -->
+  <div id="fatalErrorBanner" class="hidden" style="background:#dc2626;color:#fff;padding:0.75rem 1rem;font-size:13px;font-weight:600;position:fixed;bottom:1rem;right:1rem;left:1rem;z-index:9999;border-radius:8px;box-shadow:0 10px 25px rgba(0,0,0,0.2);"></div>
+
   <div class="app-shell">
     <!-- Overlay สำหรับปิด Sidebar บนมือถือ/iPad แนวตั้ง -->
     <div class="sidebar-overlay hidden" id="sidebarOverlay"></div>
@@ -27,7 +30,7 @@
             <span>2027 Command Center</span>
           </div>
         </div>
-        <button class="icon-btn mobile-only" id="btnCloseSidebar" aria-label="ปิดเมนู">
+        <button type="button" class="icon-btn mobile-only" id="btnCloseSidebar" aria-label="ปิดเมนู">
           <i data-lucide="x"></i>
         </button>
       </div>
@@ -41,35 +44,35 @@
       <!-- เมนูหลัก -->
       <nav class="nav-menu">
         <span class="nav-label">Command Center</span>
-        <button class="nav-item active" data-tab="view-overview">
+        <button type="button" class="nav-item active" data-tab="view-overview">
           <i data-lucide="layout-dashboard"></i>
           <span>ภาพรวม (Overview)</span>
         </button>
-        <button class="nav-item" data-tab="view-tasks">
+        <button type="button" class="nav-item" data-tab="view-tasks">
           <i data-lucide="check-square"></i>
           <span>งานทีม (4 สายงาน)</span>
           <span class="nav-count" id="navTaskCount">0</span>
         </button>
-        <button class="nav-item" data-tab="view-map">
+        <button type="button" class="nav-item" data-tab="view-map">
           <i data-lucide="map"></i>
           <span>แผนผังสถานที่</span>
         </button>
-        <button class="nav-item" data-tab="view-calendar">
+        <button type="button" class="nav-item" data-tab="view-calendar">
           <i data-lucide="calendar-days"></i>
           <span>ปฏิทิน & นัดหมาย</span>
         </button>
 
         <span class="nav-label" style="margin-top:0.5rem;">คลังข้อมูล & บันทึก</span>
-        <button class="nav-item" data-tab="view-notices">
+        <button type="button" class="nav-item" data-tab="view-notices">
           <i data-lucide="megaphone"></i>
           <span>ประกาศ & ขอบเขตงาน</span>
           <span class="nav-count" id="navNoticeCount">3</span>
         </button>
-        <button class="nav-item" data-tab="view-activity">
+        <button type="button" class="nav-item" data-tab="view-activity">
           <i data-lucide="history"></i>
           <span>ประวัติการอัปเดต</span>
         </button>
-        <button class="nav-item" data-tab="view-links">
+        <button type="button" class="nav-item" data-tab="view-links">
           <i data-lucide="link-2"></i>
           <span>ลิงก์ & เอกสาร</span>
         </button>
@@ -86,7 +89,7 @@
           <small>19–30 พ.ค. 2570 • สุพรรณบุรี</small>
         </div>
 
-        <button class="team-mini-btn" id="btnToggleTeamMode" title="คลิกเพื่อปลดล็อกหรือออกจากโหมดทีมงาน">
+        <button type="button" class="team-mini-btn" id="btnToggleTeamMode" title="คลิกเพื่อปลดล็อกหรือออกจากโหมดทีมงาน">
           <div class="team-avatar">
             <i data-lucide="lock" id="teamLockIcon"></i>
           </div>
@@ -105,7 +108,7 @@
     <div class="workspace">
       <header class="topbar">
         <div class="topbar-left">
-          <button class="icon-btn mobile-only" id="btnOpenSidebar" aria-label="เปิดเมนู">
+          <button type="button" class="icon-btn mobile-only" id="btnOpenSidebar" aria-label="เปิดเมนู">
             <i data-lucide="menu"></i>
           </button>
           <div>
@@ -122,7 +125,7 @@
           </button>
           <button type="button" class="btn btn-outline btn-sm admin-only hidden" id="btnExportBackup" title="สำรองข้อมูลทั้งหมดเป็นไฟล์ JSON">
             <i data-lucide="download"></i>
-            <span class="hidden sm:inline">Backup</span>
+            <span>Backup</span>
           </button>
           <button type="button" class="btn btn-primary admin-only hidden" id="btnOpenTaskModal">
             <i data-lucide="plus"></i>
@@ -145,7 +148,6 @@
              VIEW 1: EXECUTIVE OVERVIEW (BENTO GRID)
              ========================================== -->
         <section id="view-overview" class="view-panel active">
-          <!-- KPI Row 4 กล่อง -->
           <div class="bento-kpi-row">
             <div class="bento-stat-card">
               <div class="bento-stat-top">
@@ -186,16 +188,13 @@
             </div>
           </div>
 
-          <!-- Bento Grid 2 คอลัมน์: กราฟ 4 สายงาน + สถานะพื้นที่จริง -->
           <div class="bento-main-grid">
             <div class="card">
               <div class="bento-card-head">
                 <h3>ความคืบหน้าแยกตาม 4 สายงาน (Division Breakdown)</h3>
                 <button type="button" class="btn btn-outline btn-sm" id="btnGoTasksFromOv">ดูตารางงาน</button>
               </div>
-              <div class="division-bars" id="divisionBarsContainer">
-                <!-- กราฟแท่ง 4 สายงานจะถูก Render ที่นี่ -->
-              </div>
+              <div class="division-bars" id="divisionBarsContainer"></div>
             </div>
 
             <div class="card">
@@ -203,9 +202,7 @@
                 <h3>สถานะความพร้อมพื้นที่ (Venue Readiness)</h3>
                 <button type="button" class="btn btn-outline btn-sm" id="btnGoMapFromOv">เปิดแผนผัง</button>
               </div>
-              <div class="venue-list" id="venueReadinessList">
-                <!-- รายการความพร้อมสถานที่แต่ละจุดจะถูก Render ที่นี่ -->
-              </div>
+              <div class="venue-list" id="venueReadinessList"></div>
             </div>
           </div>
         </section>
@@ -312,3 +309,408 @@
                   <h4 style="font-size:14px;font-weight:700;">อาคารเรียนที่ 2</h4>
                   <p class="muted" style="font-size:12px;">ที่ตั้งห้องพยาบาล, ห้องพักน้องค่าย / ฐานย่อย</p>
                 </div>
+
+                <div class="map-zone-block" data-zone="building_3">
+                  <span class="map-tag">ZONE B3</span>
+                  <h4 style="font-size:14px;font-weight:700;">อาคารเรียนที่ 3</h4>
+                  <p class="muted" style="font-size:12px;">ห้องเรียน & พื้นที่สำรองสำหรับฝ่ายต่างๆ</p>
+                </div>
+
+                <div class="map-zone-block" data-zone="hq">
+                  <span class="map-tag">ZONE D • ศูนย์กลาง</span>
+                  <h4 style="font-size:14px;font-weight:700;">กองอำนวยการ & คลังอุปกรณ์</h4>
+                  <p class="muted" style="font-size:12px;">จุดเก็บเครื่องเสียงสำรอง, ปลั๊กพ่วง, วิทยุสื่อสาร</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- กล่องรายละเอียดโซนที่เลือก -->
+            <div class="card" id="mapInspectorCard">
+              <div class="card-head-sm">
+                <h3 id="mapDetailTitle">หอประชุมใหญ่</h3>
+                <span class="phase-tag" id="mapDetailTag">ZONE A</span>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:0.75rem;">
+                <div class="detail-note-box" id="mapDetailDesc">
+                  พื้นที่จัดพิธีเปิด-ปิด และกิจกรรมสันทนาการรวมทั้งหมด ต้องตรวจสอบจำนวนไมค์ลอย ปลั๊กพ่วงเวที และสาย HDMI/VGA เชื่อมต่อโปรเจกเตอร์
+                </div>
+                <div>
+                  <strong style="font-size:12px;color:var(--text-secondary);">รายการตรวจสอบหน้างาน (Checklist):</strong>
+                  <ul id="mapDetailChecklist" style="margin-top:0.4rem;padding-left:1.2rem;font-size:13px;color:var(--text-primary);display:flex;flex-direction:column;gap:0.3rem;"></ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==========================================
+             VIEW 4: ปฏิทิน (Google Calendar Style)
+             ========================================== -->
+        <section id="view-calendar" class="view-panel hidden">
+          <div class="gcal-layout">
+            <div class="card gcal-main">
+              <div class="gcal-toolbar">
+                <div class="gcal-nav-left">
+                  <button type="button" class="btn btn-outline btn-sm" id="calJumpCamp">เดือนค่าย (พ.ค. 70)</button>
+                  <div class="arrow-group">
+                    <button type="button" class="icon-btn" id="calPrevMonth" aria-label="เดือนก่อนหน้า"><i data-lucide="chevron-left"></i></button>
+                    <button type="button" class="icon-btn" id="calNextMonth" aria-label="เดือนถัดไป"><i data-lucide="chevron-right"></i></button>
+                  </div>
+                  <h2 class="gcal-title" id="gcalMonthTitle">พฤษภาคม 2570</h2>
+                </div>
+                <div class="gcal-nav-right">
+                  <select id="calMonthSelect" class="select-sm"></select>
+                  <select id="calYearSelect" class="select-sm"></select>
+                  <button type="button" class="btn btn-primary btn-sm admin-only hidden" id="btnOpenEventModal">
+                    <i data-lucide="plus"></i>
+                    <span>เพิ่มนัดหมาย</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="gcal-weekdays">
+                <div class="is-sun">อา.</div>
+                <div>จ.</div>
+                <div>อ.</div>
+                <div>พ.</div>
+                <div>พฤ.</div>
+                <div>ศ.</div>
+                <div>ส.</div>
+              </div>
+              <div class="gcal-grid" id="calDaysGrid"></div>
+            </div>
+
+            <div class="card gcal-agenda">
+              <div class="card-head-sm">
+                <h3>กำหนดการทั้งหมด</h3>
+              </div>
+              <div id="plannerList" class="agenda-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==========================================
+             VIEW 5: ประกาศ & ขอบเขตงาน
+             ========================================== -->
+        <section id="view-notices" class="view-panel hidden">
+          <div class="section-toolbar">
+            <div>
+              <h2>ประกาศ & ขอบเขตงานฝ่ายสถานที่และโสตฯ</h2>
+              <p class="muted">คู่มือการปฏิบัติงานทั้ง 2 สายงานและประกาศสำคัญภายในทีม</p>
+            </div>
+            <button type="button" class="btn btn-primary admin-only hidden" id="btnOpenNoticeModal">
+              <i data-lucide="plus"></i>
+              <span>เขียนประกาศใหม่</span>
+            </button>
+          </div>
+          <div class="notice-grid" id="announceCardsGrid"></div>
+        </section>
+
+        <!-- ==========================================
+             VIEW 6: ประวัติการอัปเดต (Activity Log)
+             ========================================== -->
+        <section id="view-activity" class="view-panel hidden">
+          <div class="card">
+            <div class="card-head-sm">
+              <h3>ประวัติความเคลื่อนไหวของทีม (Audit Log)</h3>
+              <span class="live-pill">Real-time</span>
+            </div>
+            <div id="activityFeed" class="activity-list"></div>
+          </div>
+        </section>
+
+        <!-- ==========================================
+             VIEW 7: ลิงก์ & เอกสาร
+             ========================================== -->
+        <section id="view-links" class="view-panel hidden">
+          <div class="section-toolbar">
+            <div>
+              <h2>ลิงก์ & เอกสารกลาง (Quick Links Hub)</h2>
+              <p class="muted">รวมตาราง Google Sheets สำรวจ 7 ฝ่าย โฟลเดอร์ Drive และเอกสารสำคัญ</p>
+            </div>
+            <button type="button" class="btn btn-primary admin-only hidden" id="btnOpenLinkModal">
+              <i data-lucide="plus"></i>
+              <span>เพิ่มลิงก์ใหม่</span>
+            </button>
+          </div>
+          <div class="links-list" id="linkGrid"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       SLIDE-OVER DRAWER: รายละเอียดงาน & บันทึกความคืบหน้า
+       ========================================== -->
+  <div id="taskDrawerBackdrop" class="drawer-backdrop hidden">
+    <div class="drawer-panel">
+      <div class="drawer-head">
+        <div>
+          <span class="phase-tag" id="tdDivision">PR & Survey</span>
+          <h3 id="tdTitle" style="margin-top:0.3rem;font-size:16px;">ชื่องาน</h3>
+        </div>
+        <button type="button" class="icon-btn" data-close="taskDrawerBackdrop"><i data-lucide="x"></i></button>
+      </div>
+
+      <div class="drawer-body">
+        <div class="td-meta-row">
+          <span>ผู้รับผิดชอบ: <strong id="tdAssignee">-</strong></span>
+          <select id="tdStatusSelect" class="select-sm admin-only hidden" style="width:auto;">
+            <option value="todo">ยังไม่เริ่ม</option>
+            <option value="doing">กำลังทำ</option>
+            <option value="done">เสร็จแล้ว</option>
+          </select>
+          <span id="tdStatusReadOnly" class="status-pill todo">ยังไม่เริ่ม</span>
+        </div>
+
+        <div id="tdDocLinkBox" class="hidden">
+          <a id="tdDocLinkAnchor" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline" style="width:100%;justify-content:center;">
+            <i data-lucide="external-link"></i>
+            <span>เปิดดูเอกสาร / Google Sheets ที่แนบไว้</span>
+          </a>
+        </div>
+
+        <div class="td-updates-section">
+          <h4>บันทึกความคืบหน้า (Progress Log)</h4>
+          <div id="tdUpdatesList" class="td-updates-list"></div>
+        </div>
+
+        <form id="progressForm" class="admin-only hidden" style="margin-top:auto;padding-top:0.85rem;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:0.6rem;">
+          <div class="grid-2">
+            <input type="text" id="inputUpdaterName" placeholder="ชื่อผู้อัปเดต (เช่น เป้อ)" required />
+            <input type="text" id="inputProgressNote" placeholder="พิมพ์โน้ตความคืบหน้า..." required />
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <button type="button" class="btn btn-danger-ghost btn-sm" id="btnDeleteTask">ลบงานนี้</button>
+            <button type="submit" class="btn btn-primary btn-sm">บันทึกอัปเดต</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       COMMAND PALETTE (⌘K)
+       ========================================== -->
+  <div id="cmdModal" class="modal-backdrop hidden">
+    <div class="cmd-box">
+      <div class="cmd-input-wrap">
+        <i data-lucide="search"></i>
+        <input type="text" id="cmdSearchInput" placeholder="พิมพ์คำค้นหางาน, นัดหมาย, โซนสถานที่ หรือลิงก์เอกสาร..." />
+        <button type="button" class="icon-btn" data-close="cmdModal"><i data-lucide="x"></i></button>
+      </div>
+      <div class="cmd-results" id="cmdResultsList"></div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       MODALS อื่นๆ
+       ========================================== -->
+  <div id="authModal" class="modal-backdrop hidden">
+    <div class="modal-box" style="max-width:380px;">
+      <div class="modal-head">
+        <h3>ปลดล็อกโหมดทีมงาน (6 คน)</h3>
+        <button type="button" class="icon-btn" data-close="authModal"><i data-lucide="x"></i></button>
+      </div>
+      <form id="authForm" class="modal-form">
+        <p class="muted">กรอกรหัสผ่านของฝ่ายสถานที่และโสตฯ เพื่อเปิดสิทธิ์เพิ่ม แก้ไข และบันทึกข้อมูล</p>
+        <div class="field">
+          <label>รหัสผ่านทีมงาน</label>
+          <input type="password" id="inputAdminPasscode" placeholder="กรอกรหัสผ่าน 4 หลัก" required />
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-outline" data-close="authModal">ยกเลิก</button>
+          <button type="submit" class="btn btn-primary">ยืนยันตัวตน</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="taskModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>เพิ่มงานใหม่</h3>
+        <button type="button" class="icon-btn" data-close="taskModal"><i data-lucide="x"></i></button>
+      </div>
+      <form id="taskForm" class="modal-form">
+        <div class="field">
+          <label>ชื่องาน</label>
+          <input type="text" id="inputTaskTitle" placeholder="เช่น เช็กจำนวนไมค์ลอยในหอประชุมใหญ่" required />
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>ผู้รับผิดชอบ</label>
+            <input type="text" id="inputTaskAssignee" placeholder="เช่น เป้อ (หรือเว้น Pool)" required />
+          </div>
+          <div class="field">
+            <label>สายงานหลัก</label>
+            <select id="inputTaskDivision">
+              <option value="PR & Survey">PR & Survey (สำรวจ/ประสานงาน)</option>
+              <option value="Audio & Visual">Audio & Visual (เครื่องเสียง/โสตฯ)</option>
+              <option value="Site Layout & Safety">Site Layout & Safety (ผัง/ปลอดภัย)</option>
+              <option value="Equipment & Logistics">Equipment & Logistics (อุปกรณ์กลาง)</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>สถานะเริ่มต้น</label>
+            <select id="inputTaskStatus">
+              <option value="todo">ยังไม่เริ่ม</option>
+              <option value="doing">กำลังทำ</option>
+              <option value="done">เสร็จแล้ว</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>ลิงก์เอกสาร / Sheets (ถ้ามี)</label>
+            <input type="url" id="inputTaskDocUrl" placeholder="https://docs.google.com/..." />
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-outline" data-close="taskModal">ยกเลิก</button>
+          <button type="submit" class="btn btn-primary">สร้างงาน</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="noticeModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>เขียนประกาศใหม่</h3>
+        <button type="button" class="icon-btn" data-close="noticeModal"><i data-lucide="x"></i></button>
+      </div>
+      <form id="announceForm" class="modal-form">
+        <div class="field">
+          <label>หมวดหมู่</label>
+          <select id="inputAnnounceCategory">
+            <option value="DEADLINE">เดดไลน์ด่วน</option>
+            <option value="MEETING">นัดประชุม / ลงพื้นที่</option>
+            <option value="SCOPE">ขอบเขตงาน / กติกา</option>
+            <option value="NOTICE">ประกาศทั่วไป</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>หัวข้อประกาศ</label>
+          <input type="text" id="inputAnnounceTitle" placeholder="เช่น สรุปความต้องการห้องจากฝ่ายวิชาการ" required />
+        </div>
+        <div class="field">
+          <label>รายละเอียด</label>
+          <textarea id="inputAnnounceText" rows="3" placeholder="รายละเอียดที่ต้องการแจ้งเพื่อนในฝ่าย..." required></textarea>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-outline" data-close="noticeModal">ยกเลิก</button>
+          <button type="submit" class="btn btn-primary">โพสต์ประกาศ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="linkModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>เพิ่มลิงก์เอกสารกลาง</h3>
+        <button type="button" class="icon-btn" data-close="linkModal"><i data-lucide="x"></i></button>
+      </div>
+      <form id="linkForm" class="modal-form">
+        <div class="field">
+          <label>ชื่อเอกสาร / ลิงก์</label>
+          <input type="text" id="inputLinkLabel" placeholder="เช่น ตารางเช็กยอดอุปกรณ์กลาง (Google Sheets)" required />
+        </div>
+        <div class="field">
+          <label>URL ปลายทาง</label>
+          <input type="url" id="inputLinkUrl" placeholder="https://..." required />
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-outline" data-close="linkModal">ยกเลิก</button>
+          <button type="submit" class="btn btn-primary">บันทึกลิงก์</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="eventModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>เพิ่มนัดหมายปฏิทิน</h3>
+        <button type="button" class="icon-btn" data-close="eventModal"><i data-lucide="x"></i></button>
+      </div>
+      <form id="eventForm" class="modal-form">
+        <div class="field">
+          <label>หัวข้อกิจกรรม</label>
+          <input type="text" id="inputEventTitle" placeholder="เช่น ลงพื้นที่สำรวจจุดปลั๊กไฟหอประชุม" required />
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>วันที่เริ่มต้น</label>
+            <input type="date" id="inputEventDate" required />
+          </div>
+          <div class="field">
+            <label>วันที่สิ้นสุด</label>
+            <input type="date" id="inputEventEndDate" required />
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>เวลา</label>
+            <input type="text" id="inputEventTime" placeholder="เช่น 18:00 - 19:30 น." value="18:00 น." />
+          </div>
+          <div class="field">
+            <label>ป้ายสี</label>
+            <select id="inputEventColor">
+              <option value="neutral">สีดำ/เทา (ประชุมฝ่าย)</option>
+              <option value="blue">สีฟ้า (ลงพื้นที่ / สำรวจสถานที่)</option>
+              <option value="emerald">สีเขียว (ช่วงปฏิบัติงานค่าย)</option>
+              <option value="rose">สีแดง/ชมพู (เดดไลน์สำคัญ)</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>รายละเอียดเพิ่มเติม</label>
+          <textarea id="inputEventNote" rows="2" placeholder="สถานที่ หรือสิ่งที่ต้องเตรียม..."></textarea>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-outline" data-close="eventModal">ยกเลิก</button>
+          <button type="submit" class="btn btn-primary">บันทึกลงปฏิทิน</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="eventDetailModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <span class="phase-tag" id="detailColorBadge">กำหนดการ</span>
+        <button type="button" class="icon-btn" data-close="eventDetailModal"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body-pad">
+        <h3 id="detailTitle" style="font-size:1.1rem;margin-bottom:0.25rem;">ชื่อกิจกรรม</h3>
+        <p id="detailDateTime" class="muted" style="margin-bottom:0.75rem;">วันที่และเวลา</p>
+        <div class="detail-note-box" id="detailNote">รายละเอียด</div>
+        <div class="modal-foot" style="padding:0;border:none;margin-top:1rem;">
+          <button type="button" class="btn btn-danger-ghost btn-sm admin-only hidden" id="btnDeleteEvent" style="margin-right:auto;">ลบกำหนดการนี้</button>
+          <button type="button" class="btn btn-primary btn-sm" data-close="eventDetailModal">ปิด</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ตัวดักจับ Error ระดับหน้าจอ เพื่อป้องกันการค้างเงียบ -->
+  <script>
+    function showFatalError(msg) {
+      var el = document.getElementById("fatalErrorBanner");
+      if (el) {
+        el.textContent = "ตรวจพบข้อผิดพลาด: " + msg;
+        el.classList.remove("hidden");
+      }
+    }
+    window.addEventListener("error", function(e) {
+      showFatalError(e.message + " (" + (e.filename || "script") + ":" + e.lineno + ")");
+    });
+    window.addEventListener("unhandledrejection", function(e) {
+      showFatalError(e.reason && e.reason.message ? e.reason.message : String(e.reason));
+    });
+  </script>
+  <script type="module" src="app.js?v=3"></script>
+</body>
+</html>

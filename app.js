@@ -1,1152 +1,400 @@
-import {
-  db,
-  APP_CONFIG,
-  DEFAULT_VENUES,
-  DEFAULT_NOTICES,
-  CORE_SCHEDULE,
-  DEFAULT_LINKS
-} from "./firebase-config.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, doc, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getDatabase, ref, get } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { firebaseConfig, APP_META, SEED_DATA } from "./config.js";
 
-import {
-  collection,
-  doc,
-  addDoc,
-  setDoc,
-  updateDoc,
-  deleteDoc,
-  onSnapshot,
-  query,
-  orderBy,
-  limit,
-  arrayUnion,
-  serverTimestamp
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const rtdb = getDatabase(app);
+const mainDocRef = doc(db, "rakkaew_ops", "main");
 
-// ==========================================
-// 0. State & Helper Functions
-// ==========================================
-let isAdmin = sessionStorage.getItem("rk_admin_unlocked") === "true";
-let allTasks = [];
-let customEvents = [];
-let customNotices = [];
-let customLinks = [];
-let venueStates = {};
-let activeTaskId = null;
+let workspace = { tasks: [], events: [], links: [], logs: [] };
 let currentFilter = "all";
-let searchQuery = "";
+let editingTaskId = null;
+let currentUser = localStorage.getItem("rk_user") || "เป้อ";
 
-const statusLabels = {
-  todo: "ยังไม่เริ่ม",
-  doing: "กำลังทำ",
-  done: "เสร็จแล้ว"
-};
+function setSyncUI(ok, label) {
+  const cls = ok
+    ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/30"
+    : "bg-rose-500/20 text-rose-300 border-rose-500/30";
+  const dot = ok ? "bg-emerald-400" : "bg-rose-400";
+  ["syncBadge", "syncBadgeDesktop"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.className = `inline-flex items-center gap-2 text-xs px-3 py-1.5 rounded-full border ${cls}`;
+    el.innerHTML = `<span class="w-2 h-2 rounded-full ${dot}"></span><span>${label}</span>`;
+  });
+}
 
-const venueStatusLabels = {
-  ready: "พร้อมใช้งาน",
-  survey: "กำลังสำรวจ",
-  pending: "รอตรวจเช็ก"
-};
-
-function refreshIcons() {
-  if (window.lucide) {
-    window.lucide.createIcons();
+async function persist(logText = null) {
+  if (logText) {
+    workspace.logs = [
+      { id: "l-" + Date.now(), text: `${currentUser}: ${logText}`, time: new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" }) + " น." },
+      ...(workspace.logs || [])
+    ].slice(0, 20);
   }
+  await setDoc(mainDocRef, workspace, { merge: true });
 }
 
-function openBackdrop(id) {
-  document.getElementById(id)?.classList.remove("hidden");
-  refreshIcons();
-}
-
-function closeBackdrop(id) {
-  document.getElementById(id)?.classList.add("hidden");
-}
-
-document.querySelectorAll("[data-close]").forEach((btn) => {
-  btn.onclick = () => closeBackdrop(btn.dataset.close);
-});
-
-document.querySelectorAll(".modal-backdrop, .drawer-backdrop").forEach((backdrop) => {
-  backdrop.onclick = (e) => {
-    if (e.target === backdrop) backdrop.classList.add("hidden");
-  };
-});
-
-// ==========================================
-// 1. Sync Status & Audit Log
-// ==========================================
-const syncBadge = document.getElementById("syncStatus");
-
-function setSyncOnline() {
-  if (!syncBadge) return;
-  syncBadge.classList.remove("error");
-  syncBadge.classList.add("online");
-  const textSpan = syncBadge.querySelector("span:last-child");
-  if (textSpan) textSpan.textContent = "Cloud Synced";
-}
-
-function setSyncError(msg = "Firestore Error (เช็ก Rules)") {
-  if (!syncBadge) return;
-  syncBadge.classList.remove("online");
-  syncBadge.classList.add("error");
-  const textSpan = syncBadge.querySelector("span:last-child");
-  if (textSpan) textSpan.textContent = msg;
-}
-
-const activitiesCol = collection(db, "rk_activities");
-
-async function logTeamActivity(type, message) {
+// ดึงข้อมูลเก่าจาก Realtime Database (rakkaew_ops_v3) หรือใช้ SEED_DATA อัตโนมัติครั้งแรก
+async function bootstrapInitialData() {
   try {
-    await addDoc(activitiesCol, {
-      type,
-      message,
-      createdAt: serverTimestamp()
-    });
-  } catch (err) {
-    console.error("Activity log error:", err);
+    const oldSnap = await get(ref(rtdb, "rakkaew_ops_v3"));
+    if (oldSnap.exists()) {
+      const old = oldSnap.val();
+      const divMap = { "cat-pr": "PR & Survey", "cat-av": "Audio & Visual", "cat-layout": "Site Layout & Safety", "cat-logistics": "Equipment & Logistics" };
+      const tasks = Object.values(old.tasks || {}).map((t) => ({
+        id: t.id || "t-" + Date.now(),
+        title: t.title || "งาน",
+        assignee: t.assignee || "Pool",
+        division: divMap[t.catId] || "PR & Survey",
+        dueDate: "2027-05-01",
+        urgent: false,
+        status: Number(t.progress) >= 100 ? "done" : Number(t.progress) > 0 ? "doing" : "todo",
+        docUrl: t.link || "",
+        updates: []
+      }));
+      const links = Object.values(old.quickLinks || {}).map((l) => ({
+        id: l.id || "ql-" + Date.now(),
+        title: l.title || "ลิงก์เอกสาร",
+        url: l.url || ""
+      }));
+      const events = Object.values(old.events || {}).map((e) => ({
+        id: e.id || "ev-" + Date.now(),
+        title: e.title || "",
+        date: e.date || "",
+        time: e.time || "",
+        note: e.note || ""
+      }));
+      workspace = {
+        tasks: tasks.length ? tasks : SEED_DATA.tasks,
+        events: events.length ? events : SEED_DATA.events,
+        links: links.length ? links : SEED_DATA.links,
+        logs: [{ id: "l-init", text: "ย้ายข้อมูลจากฐานข้อมูลเดิมสำเร็จ", time: "อัตโนมัติ" }]
+      };
+    } else {
+      workspace = JSON.parse(JSON.stringify(SEED_DATA));
+    }
+    await persist();
+  } catch {
+    workspace = JSON.parse(JSON.stringify(SEED_DATA));
+    await persist();
   }
 }
 
 onSnapshot(
-  query(activitiesCol, orderBy("createdAt", "desc"), limit(40)),
-  (snap) => {
-    setSyncOnline();
-    const feed = document.getElementById("activityFeed");
-    if (!feed) return;
-    feed.innerHTML = "";
-
-    if (snap.empty) {
-      feed.innerHTML = `<div class="empty-state">ยังไม่มีประวัติความเคลื่อนไหว เมื่อทีมเริ่มอัปเดตงานหรือปฏิทิน รายการจะถูกบันทึกที่นี่อัตโนมัติ</div>`;
+  mainDocRef,
+  async (snap) => {
+    setSyncUI(true, "Cloud Synced");
+    if (!snap.exists()) {
+      await bootstrapInitialData();
       return;
     }
-
-    snap.forEach((docSnap) => {
-      const act = docSnap.data();
-      const timeStr = act.createdAt?.toDate
-        ? act.createdAt.toDate().toLocaleString("th-TH", {
-            day: "numeric",
-            month: "short",
-            hour: "2-digit",
-            minute: "2-digit"
-          })
-        : "เมื่อสักครู่";
-
-      const item = document.createElement("div");
-      item.className = `act-item type-${act.type || "task"}`;
-      item.innerHTML = `
-        <div class="act-time">${timeStr} น.</div>
-        <div class="act-msg">${act.message}</div>
-      `;
-      feed.appendChild(item);
-    });
+    const data = snap.data();
+    workspace = {
+      tasks: data.tasks || [],
+      events: data.events || [],
+      links: data.links || [],
+      logs: data.logs || []
+    };
+    const seedBtn = document.getElementById("seedBtn");
+    if (seedBtn) seedBtn.classList.toggle("hidden", workspace.tasks.length > 0);
+    window.renderApp();
   },
   (err) => {
-    console.error("Firestore connection error:", err);
-    setSyncError("Firestore ยังไม่เปิด / Rules บล็อก");
+    console.error(err);
+    setSyncUI(false, "Firestore Error (เช็ก Rules)");
   }
 );
 
-// ==========================================
-// 2. Dual-View Mode (Public vs Team Lock)
-// ==========================================
-function applyRoleUI() {
-  const adminElements = document.querySelectorAll(".admin-only");
-  adminElements.forEach((el) => {
-    el.classList.toggle("hidden", !isAdmin);
+window.loadSeedData = async function () {
+  workspace = JSON.parse(JSON.stringify(SEED_DATA));
+  await persist("โหลดข้อมูลตั้งต้น 5 งานและ Master Survey");
+};
+
+window.changeUserName = function () {
+  const name = prompt("ระบุชื่อเล่นของคุณ (แสดงบนการ์ดงานและประวัติอัปเดต):", currentUser);
+  if (name && name.trim()) {
+    currentUser = name.trim();
+    localStorage.setItem("rk_user", currentUser);
+    window.renderApp();
+  }
+};
+
+window.switchView = function (view) {
+  ["tasks", "calendar", "map", "rules", "links"].forEach((v) => {
+    document.getElementById(`view-${v}`)?.classList.toggle("hidden", v !== view);
+    const nav = document.getElementById(`nav-${v}`);
+    if (nav) {
+      nav.className = v === view
+        ? "nav-active flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium transition whitespace-nowrap"
+        : "text-slate-400 hover:text-white hover:bg-slate-800/60 flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-medium transition whitespace-nowrap";
+    }
   });
-
-  const btn = document.getElementById("btnToggleTeamMode");
-  const title = document.getElementById("teamModeTitle");
-  const sub = document.getElementById("teamModeSub");
-  const icon = document.getElementById("teamLockIcon");
-
-  if (isAdmin) {
-    btn?.classList.add("unlocked");
-    if (title) title.textContent = "โหมดทีมงาน (6 คน) • ปลดล็อกแล้ว";
-    if (sub) sub.textContent = "คลิกเพื่อล็อกกลับเป็นโหมดผู้ชม";
-    if (icon) icon.setAttribute("data-lucide", "unlock");
-  } else {
-    btn?.classList.remove("unlocked");
-    if (title) title.textContent = "โหมดผู้เข้าชม (อ่านอย่างเดียว)";
-    if (sub) sub.textContent = "คลิกเพื่อปลดล็อกทีมงาน";
-    if (icon) icon.setAttribute("data-lucide", "lock");
-  }
-
-  renderOverview();
-  renderTasks();
-  renderNotices();
-  renderLinks();
-  refreshIcons();
-}
-
-document.getElementById("btnToggleTeamMode").onclick = () => {
-  if (isAdmin) {
-    isAdmin = false;
-    sessionStorage.removeItem("rk_admin_unlocked");
-    applyRoleUI();
-  } else {
-    openBackdrop("authModal");
-    setTimeout(() => document.getElementById("inputAdminPasscode")?.focus(), 80);
-  }
+  if (view === "map" && window.initSchoolMap) window.initSchoolMap();
+  if (window.lucide) window.lucide.createIcons();
 };
 
-document.getElementById("authForm").onsubmit = (e) => {
-  e.preventDefault();
-  const code = document.getElementById("inputAdminPasscode").value.trim();
-  if (code === APP_CONFIG.adminPasscode) {
-    isAdmin = true;
-    sessionStorage.setItem("rk_admin_unlocked", "true");
-    e.target.reset();
-    closeBackdrop("authModal");
-    applyRoleUI();
-  } else {
-    alert("รหัสผ่านไม่ถูกต้องครับ");
-  }
-};
-
-// ==========================================
-// 3. Navigation & Mobile Drawer
-// ==========================================
-const viewMeta = {
-  "view-overview": {
-    title: "ภาพรวม (Overview)",
-    subtitle: "รร.บรรหารแจ่มใสวิทยา 3 • ฝ่ายสถานที่และโสตทัศนูปกรณ์ (6 คน)"
-  },
-  "view-tasks": {
-    title: "งานทีม (4 สายงาน)",
-    subtitle: "ติดตามสถานะความคืบหน้าและบันทึกการทำงานของแต่ละสายงาน"
-  },
-  "view-map": {
-    title: "แผนผังสถานที่",
-    subtitle: "โครงสร้างอาคารเรียน ห้องน้ำเก่าแนวตั้งฉากหลังอาคาร 1 และห้องพยาบาลอาคาร 2"
-  },
-  "view-calendar": {
-    title: "ปฏิทิน & นัดหมาย",
-    subtitle: "ตารางลงพื้นที่สำรวจ ประชุมฝ่าย และช่วงปฏิบัติงานจริง 19–30 พ.ค. 2570"
-  },
-  "view-notices": {
-    title: "ประกาศ & ขอบเขตงาน",
-    subtitle: "คู่มือขอบเขตงานสายสถานที่ / สายโสตฯ และประกาศภายในฝ่าย"
-  },
-  "view-activity": {
-    title: "ประวัติการอัปเดต",
-    subtitle: "บันทึกความเคลื่อนไหวทั้งหมดของระบบแบบอัตโนมัติ (Real-time)"
-  },
-  "view-links": {
-    title: "ลิงก์ & เอกสาร",
-    subtitle: "คลังตาราง Google Sheets สำรวจ 7 ฝ่าย และเอกสารกลาง"
-  }
-};
-
-const sidebar = document.getElementById("sidebar");
-const sidebarOverlay = document.getElementById("sidebarOverlay");
-
-function closeSidebarMobile() {
-  sidebar?.classList.remove("open");
-  sidebarOverlay?.classList.add("hidden");
-}
-
-document.getElementById("btnOpenSidebar").onclick = () => {
-  sidebar?.classList.add("open");
-  sidebarOverlay?.classList.remove("hidden");
-};
-document.getElementById("btnCloseSidebar").onclick = closeSidebarMobile;
-sidebarOverlay.onclick = closeSidebarMobile;
-
-function switchView(viewId) {
-  document.querySelectorAll(".nav-item").forEach((n) => {
-    n.classList.toggle("active", n.dataset.tab === viewId);
+window.setFilter = function (f) {
+  currentFilter = f;
+  ["all", "mine", "todo", "doing", "done", "urgent"].forEach((k) => {
+    const btn = document.getElementById(`f-${k}`);
+    if (!btn) return;
+    btn.className = k === f
+      ? "px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#0f172a] text-white whitespace-nowrap"
+      : "px-3 py-1.5 rounded-xl text-xs font-medium bg-white border border-slate-200 text-slate-600 whitespace-nowrap";
   });
-  document.querySelectorAll(".view-panel").forEach((p) => {
-    p.classList.toggle("hidden", p.id !== viewId);
-  });
+  window.renderApp();
+};
 
-  const meta = viewMeta[viewId];
-  if (meta) {
-    document.getElementById("pageTitle").textContent = meta.title;
-    document.getElementById("pageSubtitle").textContent = meta.subtitle;
-  }
-
-  closeSidebarMobile();
-  refreshIcons();
+function formatThaiDate(iso) {
+  if (!iso) return "-";
+  const months = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+  const [y, m, d] = iso.split("-").map(Number);
+  return `${d} ${months[m - 1]} ${String(y + 543).slice(-2)}`;
 }
 
-document.querySelectorAll(".nav-item").forEach((btn) => {
-  btn.onclick = () => switchView(btn.dataset.tab);
-});
-
-document.getElementById("btnGoToCalendar").onclick = () => switchView("view-calendar");
-document.getElementById("btnGoTasksFromOv").onclick = () => switchView("view-tasks");
-document.getElementById("btnGoMapFromOv").onclick = () => switchView("view-map");
-
-// ==========================================
-// 4. Countdown & Next Milestone Banner
-// ==========================================
-const thaiMonths = [
-  "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน",
-  "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"
-];
-
-function formatThaiDate(dateStr) {
-  const [y, m, d] = dateStr.split("-").map(Number);
-  return `${d} ${thaiMonths[m - 1]} ${y + 543}`;
-}
-
-function updateCountdownAndMilestone() {
+function daysUntil(iso) {
+  if (!iso) return null;
   const now = new Date();
-  const start = new Date(APP_CONFIG.campStartIso);
-  const end = new Date(APP_CONFIG.campEndIso);
-  const msDay = 1000 * 60 * 60 * 24;
-
-  const cdEl = document.getElementById("cdDaysText");
-  if (cdEl) {
-    if (now < start) {
-      const days = Math.ceil((start - now) / msDay);
-      cdEl.textContent = `อีก ${days} วัน`;
-    } else if (now <= end) {
-      const dayNum = Math.floor((now - start) / msDay) + 1;
-      cdEl.textContent = `Day ${dayNum} / 12 (ช่วงค่าย)`;
-    } else {
-      cdEl.textContent = "เสร็จสิ้นภารกิจค่าย";
-    }
-  }
-
-  const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-  const allEvents = [...CORE_SCHEDULE, ...customEvents].sort((a, b) => a.dateStr.localeCompare(b.dateStr));
-  const nextEv = allEvents.find((ev) => (ev.endDateStr || ev.dateStr) >= todayIso);
-
-  const bannerEl = document.getElementById("nextMilestoneBanner");
-  if (bannerEl) {
-    if (nextEv) {
-      const [y, m, d] = nextEv.dateStr.split("-").map(Number);
-      const evDate = new Date(y, m - 1, d);
-      const todayMid = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      const diffDays = Math.ceil((evDate - todayMid) / msDay);
-      const dayBadge = diffDays <= 0 ? "วันนี้!" : `อีก ${diffDays} วัน`;
-      bannerEl.innerHTML = `<strong>เป้าหมายถัดไป (${dayBadge}):</strong> ${nextEv.title} — ${formatThaiDate(nextEv.dateStr)} (${nextEv.time})`;
-    } else {
-      bannerEl.innerHTML = `<strong>สถานะกำหนดการ:</strong> ยังไม่มีนัดหมายที่กำลังจะถึงในปฏิทิน`;
-    }
-  }
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const [y, m, d] = iso.split("-").map(Number);
+  return Math.ceil((new Date(y, m - 1, d) - today) / 86400000);
 }
 
-updateCountdownAndMilestone();
-setInterval(updateCountdownAndMilestone, 60000);
+window.renderApp = function () {
+  document.getElementById("currentUserLabel").innerText = currentUser;
+  document.getElementById("userAvatar").innerText = currentUser.charAt(0);
 
-// ==========================================
-// 5. Venue Readiness & Overview Bento
-// ==========================================
-const venuesCol = collection(db, "rk_venues");
+  const tasks = workspace.tasks || [];
+  const doneCount = tasks.filter((t) => t.status === "done").length;
+  const doingCount = tasks.filter((t) => t.status === "doing").length;
+  const urgentCount = tasks.filter((t) => t.urgent && t.status !== "done").length;
+  const myPending = tasks.filter((t) => t.assignee?.includes(currentUser) && t.status !== "done").length;
+  const pct = tasks.length ? Math.round((doneCount / tasks.length) * 100) : 0;
 
-onSnapshot(venuesCol, (snap) => {
-  venueStates = {};
-  snap.forEach((d) => {
-    venueStates[d.id] = d.data().status;
-  });
-  renderOverview();
-});
-
-async function cycleVenueStatus(venueId, venueName, currentStatus) {
-  if (!isAdmin) return;
-  const order = ["pending", "survey", "ready"];
-  const nextStatus = order[(order.indexOf(currentStatus) + 1) % order.length];
-  await setDoc(doc(db, "rk_venues", venueId), { status: nextStatus, updatedAt: serverTimestamp() });
-  await logTeamActivity("progress", `อัปเดตสถานะพื้นที่ <strong>"${venueName}"</strong> เป็น ${venueStatusLabels[nextStatus]}`);
-}
-
-function renderOverview() {
-  const total = allTasks.length;
-  const doingCount = allTasks.filter((t) => t.status === "doing").length;
-  const doneCount = allTasks.filter((t) => t.status === "done").length;
-  const pct = total === 0 ? 0 : Math.round((doneCount / total) * 100);
-
-  document.getElementById("ovPercent").textContent = `${pct}%`;
-  document.getElementById("ovBar").style.width = `${pct}%`;
-  document.getElementById("ovTotal").textContent = total;
-  document.getElementById("ovDoneSub").textContent = `เสร็จสมบูรณ์ ${doneCount} รายการ`;
-  document.getElementById("ovDoing").textContent = doingCount;
-
-  // Division Breakdown Bars
-  const barsContainer = document.getElementById("divisionBarsContainer");
-  if (barsContainer) {
-    barsContainer.innerHTML = "";
-    APP_CONFIG.divisions.forEach((div) => {
-      const divTasks = allTasks.filter((t) => t.division === div.id);
-      const divDone = divTasks.filter((t) => t.status === "done").length;
-      const divPct = divTasks.length === 0 ? 0 : Math.round((divDone / divTasks.length) * 100);
-
-      const item = document.createElement("div");
-      item.className = "div-bar-item";
-      item.innerHTML = `
-        <div class="div-bar-meta">
-          <span class="div-bar-title">
-            <span class="div-dot" style="background:${div.color};"></span>
-            <span>${div.id} (${div.name})</span>
-          </span>
-          <span class="muted" style="font-size:12px;">${divDone}/${divTasks.length} งาน (${divPct}%)</span>
-        </div>
-        <div class="div-bar-track">
-          <div class="div-bar-fill" style="width:${divPct}%;background:${div.color};"></div>
-        </div>
-      `;
-      barsContainer.appendChild(item);
-    });
-  }
-
-  // Venue Readiness List
-  const venueList = document.getElementById("venueReadinessList");
-  let readyCount = 0;
-
-  if (venueList) {
-    venueList.innerHTML = "";
-    DEFAULT_VENUES.forEach((v) => {
-      const st = venueStates[v.id] || v.status;
-      if (st === "ready") readyCount++;
-
-      const row = document.createElement("div");
-      row.className = "venue-row";
-      row.style.cursor = isAdmin ? "pointer" : "default";
-      if (isAdmin) row.title = "คลิกเพื่อสลับสถานะความพร้อม";
-
-      row.innerHTML = `
-        <div class="venue-info">
-          <strong>${v.name}</strong>
-          <span>${v.note}</span>
-        </div>
-        <span class="venue-badge ${st}">${venueStatusLabels[st]}</span>
-      `;
-      if (isAdmin) {
-        row.onclick = () => cycleVenueStatus(v.id, v.name, st);
-      }
-      venueList.appendChild(row);
-    });
-  }
-
-  const venueCountEl = document.getElementById("ovVenueReady");
-  if (venueCountEl) venueCountEl.textContent = `${readyCount} / ${DEFAULT_VENUES.length}`;
-}
-
-// ==========================================
-// 6. Tasks & Slide-over Detail Drawer
-// ==========================================
-const tasksCol = collection(db, "rk_tasks");
-
-document.getElementById("btnOpenTaskModal").onclick = () => openBackdrop("taskModal");
-
-document.getElementById("taskForm").onsubmit = async (e) => {
-  e.preventDefault();
-  if (!isAdmin) return;
-  const title = document.getElementById("inputTaskTitle").value.trim();
-  const assignee = document.getElementById("inputTaskAssignee").value.trim();
-  const division = document.getElementById("inputTaskDivision").value;
-  const status = document.getElementById("inputTaskStatus").value;
-  const docUrl = document.getElementById("inputTaskDocUrl").value.trim();
-
-  await addDoc(tasksCol, {
-    title,
-    assignee,
-    division,
-    status,
-    docUrl,
-    updates: [],
-    createdAt: serverTimestamp()
-  });
-
-  await logTeamActivity("task", `เพิ่มงานใหม่ <strong>"${title}"</strong> [${division}]`);
-  e.target.reset();
-  closeBackdrop("taskModal");
-};
-
-document.getElementById("inputSearchTask").oninput = (e) => {
-  searchQuery = e.target.value.trim().toLowerCase();
-  renderTasks();
-};
-
-document.querySelectorAll(".filter-chip").forEach((chip) => {
-  chip.onclick = () => {
-    document.querySelectorAll(".filter-chip").forEach((c) => c.classList.remove("active"));
-    chip.classList.add("active");
-    currentFilter = chip.dataset.filter;
-    renderTasks();
-  };
-});
-
-function renderTasks() {
-  const total = allTasks.length;
-  const doingCount = allTasks.filter((t) => t.status === "doing").length;
-  const doneCount = allTasks.filter((t) => t.status === "done").length;
-  const pct = total === 0 ? 0 : Math.round((doneCount / total) * 100);
-
-  document.getElementById("kpiPercent").textContent = `${pct}%`;
+  document.getElementById("kpiPercent").innerText = `${pct}%`;
   document.getElementById("kpiBar").style.width = `${pct}%`;
-  document.getElementById("kpiTotalTasks").textContent = total;
-  document.getElementById("kpiDoingTasks").textContent = doingCount;
-  document.getElementById("kpiDoneTasks").textContent = doneCount;
-  document.getElementById("navTaskCount").textContent = total - doneCount;
+  document.getElementById("kpiCountLabel").innerText = `เสร็จ ${doneCount} จาก ${tasks.length} งาน`;
+  document.getElementById("kpiMyTasks").innerText = myPending;
+  document.getElementById("kpiMySub").innerText = `งานค้างของ${currentUser}`;
+  document.getElementById("kpiDoing").innerText = doingCount;
+  document.getElementById("kpiUrgentSub").innerText = `งานด่วนค้าง ${urgentCount} รายการ`;
+  document.getElementById("navTodoCount").innerText = tasks.length - doneCount;
 
-  const list = document.getElementById("taskList");
-  if (!list) return;
-  list.innerHTML = "";
+  const campDays = daysUntil(APP_META.campStart);
+  const campText = campDays > 0 ? `อีก ${campDays} วัน` : "ช่วงค่าย";
+  document.getElementById("kpiCampDays").innerText = campText;
+  document.getElementById("sidebarCountdown").innerText = campText;
 
-  const filtered = allTasks.filter((t) => {
-    const st = t.status || "todo";
-    const matchFilter = currentFilter === "all" || st === currentFilter;
-    const matchSearch =
-      !searchQuery ||
-      (t.title || "").toLowerCase().includes(searchQuery) ||
-      (t.assignee || "").toLowerCase().includes(searchQuery) ||
-      (t.division || "").toLowerCase().includes(searchQuery);
-    return matchFilter && matchSearch;
+  // Filter & Search Tasks
+  const q = (document.getElementById("searchInput")?.value || "").toLowerCase();
+  const filtered = tasks.filter((t) => {
+    if (q && !t.title.toLowerCase().includes(q) && !t.assignee.toLowerCase().includes(q)) return false;
+    if (currentFilter === "mine") return t.assignee.includes(currentUser);
+    if (currentFilter === "todo") return t.status === "todo";
+    if (currentFilter === "doing") return t.status === "doing";
+    if (currentFilter === "done") return t.status === "done";
+    if (currentFilter === "urgent") return t.urgent;
+    return true;
   });
 
-  if (filtered.length === 0) {
-    list.innerHTML = `<div class="empty-state">ไม่พบรายการงานในหมวดนี้ ${isAdmin ? 'กดปุ่ม <strong>+ เพิ่มงานใหม่</strong> มุมขวาบนเพื่อสร้างรายการแรก' : ''}</div>`;
-    return;
-  }
+  const tbody = document.getElementById("taskTableBody");
+  tbody.innerHTML = filtered.length === 0
+    ? `<tr><td colspan="5" class="py-8 text-center text-slate-400">ยังไม่มีรายการงานในหมวดนี้</td></tr>`
+    : filtered.map((t) => {
+        const badge = t.status === "done"
+          ? `<button onclick="cycleStatus('${t.id}')" class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-semibold border border-emerald-200">เสร็จแล้ว</button>`
+          : t.status === "doing"
+          ? `<button onclick="cycleStatus('${t.id}')" class="px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 font-semibold border border-sky-200">กำลังทำ</button>`
+          : `<button onclick="cycleStatus('${t.id}')" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 font-semibold">ยังไม่เริ่ม</button>`;
 
-  filtered.forEach((task) => {
-    const st = task.status || "todo";
-    const updates = Array.isArray(task.updates) ? task.updates : [];
-    const hasDoc = task.docUrl && task.docUrl.trim() !== "";
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-3.5 px-4">
+              <div class="flex items-center gap-2">
+                <span class="font-semibold text-slate-900">${t.title}</span>
+                ${t.urgent ? `<span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-rose-50 text-rose-600 border border-rose-200">ด่วน</span>` : ""}
+                ${t.docUrl ? `<a href="${t.docUrl}" target="_blank" class="text-emerald-600 hover:underline text-[11px]">[ไฟล์]</a>` : ""}
+              </div>
+            </td>
+            <td class="py-3.5 px-4">
+              <span class="inline-flex items-center gap-1.5 text-slate-700 font-medium">
+                <span class="w-5 h-5 rounded-full bg-slate-200 text-slate-700 text-[10px] font-bold flex items-center justify-center">${(t.assignee || "P").charAt(0)}</span>
+                ${t.assignee}
+              </span>
+            </td>
+            <td class="py-3.5 px-4 text-slate-500">
+              <div>${t.division}</div>
+              <div class="text-[11px] text-slate-400">${formatThaiDate(t.dueDate)}</div>
+            </td>
+            <td class="py-3.5 px-4">${badge}</td>
+            <td class="py-3.5 px-4 text-right">
+              <button onclick="openTaskModal('${t.id}')" class="p-1.5 rounded-lg hover:bg-slate-200/70 text-slate-500" title="แก้ไข">
+                <i data-lucide="pencil" class="w-4 h-4"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join("");
 
-    const row = document.createElement("div");
-    row.className = `task-row ${st}`;
-    row.innerHTML = `
-      <div class="task-title-cell">
-        <strong>${task.title}</strong>
-        <span class="task-sub-meta">
-          <span>โน้ต ${updates.length} รายการ</span>
-          ${hasDoc ? '<span class="doc-badge">• มีเอกสารแนบ</span>' : ""}
-        </span>
+  // Division Progress
+  document.getElementById("divisionProgressList").innerHTML = APP_META.divisions.map((div) => {
+    const dt = tasks.filter((t) => t.division === div);
+    const dd = dt.filter((t) => t.status === "done").length;
+    const p = dt.length ? Math.round((dd / dt.length) * 100) : 0;
+    return `
+      <div class="space-y-1">
+        <div class="flex justify-between text-xs">
+          <span class="font-medium text-slate-700">${div}</span>
+          <span class="text-slate-500 font-semibold">${dd}/${dt.length} (${p}%)</span>
+        </div>
+        <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+          <div class="bg-emerald-600 h-full rounded-full" style="width:${p}%"></div>
+        </div>
       </div>
-      <div>${task.assignee || "-"}</div>
-      <div><span class="phase-tag">${task.division || "PR & Survey"}</span></div>
-      <div><span class="status-pill ${st}">${statusLabels[st] || st}</span></div>
-      <div class="text-right">
-        <button class="btn btn-outline btn-sm" type="button">เปิดดู</button>
+    `;
+  }).join("");
+
+  // Events & Deadlines
+  const sortedEvents = [...(workspace.events || [])].sort((a, b) => a.date.localeCompare(b.date));
+  const upcoming = sortedEvents.filter((e) => daysUntil(e.date) >= 0);
+  document.getElementById("topNextEvent").innerText = upcoming[0]
+    ? `${upcoming[0].title} วันที่ ${formatThaiDate(upcoming[0].date)}`
+    : "ยังไม่มีกำหนดการถัดไป";
+
+  document.getElementById("upcomingDeadlinesList").innerHTML = upcoming.slice(0, 3).map((e) => `
+    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between">
+      <div>
+        <div class="text-xs font-semibold text-slate-800">${e.title}</div>
+        <div class="text-[11px] text-slate-400">${formatThaiDate(e.date)} ${e.time ? "• " + e.time : ""}</div>
       </div>
-    `;
-    row.onclick = () => openTaskDrawer(task);
-    list.appendChild(row);
-  });
-}
+      <span class="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-[11px] font-semibold text-slate-600">อีก ${daysUntil(e.date)} วัน</span>
+    </div>
+  `).join("") || `<p class="text-xs text-slate-400">ไม่มีเดดไลน์เร็วๆ นี้</p>`;
 
-function openTaskDrawer(task) {
-  activeTaskId = task.id;
-  const st = task.status || "todo";
-  document.getElementById("tdDivision").textContent = task.division || "PR & Survey";
-  document.getElementById("tdTitle").textContent = task.title;
-  document.getElementById("tdAssignee").textContent = task.assignee || "-";
-
-  const sel = document.getElementById("tdStatusSelect");
-  const ro = document.getElementById("tdStatusReadOnly");
-  if (isAdmin) {
-    sel.classList.remove("hidden");
-    sel.value = st;
-    ro.classList.add("hidden");
-  } else {
-    sel.classList.add("hidden");
-    ro.classList.remove("hidden");
-    ro.className = `status-pill ${st}`;
-    ro.textContent = statusLabels[st] || st;
-  }
-
-  const docBox = document.getElementById("tdDocLinkBox");
-  const docAnchor = document.getElementById("tdDocLinkAnchor");
-  if (task.docUrl && task.docUrl.trim() !== "") {
-    docBox.classList.remove("hidden");
-    docAnchor.href = task.docUrl;
-  } else {
-    docBox.classList.add("hidden");
-  }
-
-  const updatesList = document.getElementById("tdUpdatesList");
-  const updates = Array.isArray(task.updates) ? task.updates : [];
-  if (updates.length === 0) {
-    updatesList.innerHTML = `<div class="muted">ยังไม่มีบันทึกความคืบหน้าสำหรับงานนี้</div>`;
-  } else {
-    updatesList.innerHTML = updates
-      .map((u) => `<div class="td-update-item"><strong>${u.by}:</strong> ${u.note}<small>(${u.at})</small></div>`)
-      .join("");
-  }
-
-  openBackdrop("taskDrawerBackdrop");
-}
-
-document.getElementById("tdStatusSelect").onchange = async (e) => {
-  if (!activeTaskId || !isAdmin) return;
-  const newStatus = e.target.value;
-  const task = allTasks.find((t) => t.id === activeTaskId);
-  await updateDoc(doc(db, "rk_tasks", activeTaskId), { status: newStatus });
-  if (task) {
-    const logType = newStatus === "done" ? "done" : "progress";
-    await logTeamActivity(logType, `เปลี่ยนสถานะงาน <strong>"${task.title}"</strong> เป็น ${statusLabels[newStatus]}`);
-  }
-};
-
-document.getElementById("btnDeleteTask").onclick = async () => {
-  if (!activeTaskId || !isAdmin) return;
-  const task = allTasks.find((t) => t.id === activeTaskId);
-  if (!confirm(`ยืนยันการลบงาน "${task?.title}" ใช่หรือไม่?`)) return;
-  await deleteDoc(doc(db, "rk_tasks", activeTaskId));
-  if (task) {
-    await logTeamActivity("task", `ลบงาน <strong>"${task.title}"</strong>`);
-  }
-  activeTaskId = null;
-  closeBackdrop("taskDrawerBackdrop");
-};
-
-document.getElementById("progressForm").onsubmit = async (e) => {
-  e.preventDefault();
-  if (!activeTaskId || !isAdmin) return;
-  const by = document.getElementById("inputUpdaterName").value.trim();
-  const note = document.getElementById("inputProgressNote").value.trim();
-  const at = new Date().toLocaleString("th-TH", {
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit"
-  });
-  const task = allTasks.find((t) => t.id === activeTaskId);
-
-  await updateDoc(doc(db, "rk_tasks", activeTaskId), {
-    updates: arrayUnion({ by, note, at })
-  });
-
-  if (task) {
-    await logTeamActivity("progress", `<strong>${by}</strong> อัปเดตงาน "${task.title}": ${note}`);
-  }
-
-  e.target.reset();
-  closeBackdrop("taskDrawerBackdrop");
-};
-
-onSnapshot(query(tasksCol, orderBy("createdAt", "desc")), (snap) => {
-  setSyncOnline();
-  allTasks = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-  renderOverview();
-  renderTasks();
-});
-
-// ==========================================
-// 7. แผนผังสถานที่ (School Map ฉบับอัปเดต)
-// ==========================================
-const mapZonesData = {
-  auditorium: {
-    title: "หอประชุมใหญ่ (Auditorium)",
-    tag: "ZONE A • กิจกรรมรวม",
-    desc: "พื้นที่หลักสำหรับพิธีเปิด-ปิด ค่ายสันทนาการ และกิจกรรมรวมทั้งหมด รองรับน้องค่ายและพี่ค่ายครบทุกคน",
-    checklist: [
-      "ตรวจสอบจำนวนไมโครโฟนไร้สาย (ไมค์ลอย) และถ่านสำรอง",
-      "เช็กจุดต่อสายสัญญาณภาพ (HDMI / VGA) เข้าโปรเจกเตอร์กลาง",
-      "ตรวจสอบตำแหน่งปลั๊กไฟหลักและเดินสายไฟให้พ้นทางเดิน",
-      "จัดตารางเวรฝ่ายโสตฯ ประจำจุดควบคุมเสียง (Sound Control)"
-    ]
-  },
-  canteen: {
-    title: "โรงอาหาร & จุดสวัสดิการ",
-    tag: "ZONE C • โภชนาการ",
-    desc: "พื้นที่รับประทานอาหารมื้อหลัก จุดตั้งถังน้ำดื่ม และจุดคัดแยกขยะ ประสานงานใกล้ชิดกับฝ่ายสวัสดิการ",
-    checklist: [
-      "จัดสรรโซนที่นั่งสำหรับน้องค่ายและพี่ค่าย",
-      "ตรวจสอบจุดก๊อกน้ำล้างมือและระบบระบายน้ำ",
-      "วางจุดตั้งถังขยะแยกประเภทและจุดล้างภาชนะ"
-    ]
-  },
-  building_1: {
-    title: "อาคารเรียนที่ 1 (Building 1)",
-    tag: "ZONE B1 • อาคารหลัก",
-    desc: "อาคารเรียนหลักสำหรับจัดฐานกิจกรรมกลุ่มย่อยและการเรียนการสอน ด้านหลังอาคารมีโซนห้องน้ำเก่าวางตัวในแนวตั้งฉาก",
-    checklist: [
-      "สำรวจจำนวนห้องเรียนที่เปิดใช้งานได้จริงและระบบกุญแจ",
-      "เช็กสภาพพัดลมเพดาน แสงสว่าง และเต้ารับไฟในแต่ละห้อง",
-      "ติดป้ายบอกทางไปห้องน้ำเก่าด้านหลังอาคารให้ชัดเจน"
-    ]
-  },
-  old_restroom: {
-    title: "โซนห้องน้ำเก่า (ด้านหลังอาคาร 1)",
-    tag: "วางแนวตั้งฉากกับอาคาร 1",
-    desc: "กลุ่มห้องน้ำเก่าตั้งอยู่ด้านหลังอาคารเรียนที่ 1 โดยวางตัวในแนวตั้งฉาก (ไม่ได้ขนานไปตามแนวตึก) แบ่งโซนชัดเจน: ห้องน้ำชายอยู่ฝั่งติดกับอาคาร 1 และห้องน้ำหญิงอยู่ถัดออกไปด้านนอก",
-    checklist: [
-      "ตรวจสอบระบบน้ำประปา แรงดันน้ำ และกลอนประตูทุกห้อง",
-      "เช็กหลอดไฟส่องสว่างทางเดินเชื่อมระหว่างหลังอาคาร 1 กับห้องน้ำ",
-      "ติดป้ายแยก 'ห้องน้ำชาย (ติดอาคาร 1)' และ 'ห้องน้ำหญิง (ด้านนอก)' ให้เห็นชัดช่วงกลางคืน"
-    ]
-  },
-  building_2: {
-    title: "อาคารเรียนที่ 2 (ที่ตั้งห้องพยาบาล)",
-    tag: "ZONE B2 • + ห้องพยาบาล",
-    desc: "อาคารเรียนที่ 2 ใช้สำหรับจัดฐานกิจกรรม/ห้องพัก และเป็นที่ตั้งของ 'ห้องพยาบาลประจำค่าย' (ย้ายจากอาคาร 3 มาไว้ที่นี่เพื่อความสะดวกในการเข้าถึง)",
-    checklist: [
-      "จัดเตรียมพื้นที่ห้องพยาบาล ชั้นล่างอาคาร 2 ให้โปร่งและเข้า-ออกง่าย",
-      "ตรวจสอบปลั๊กไฟและแสงสว่างภายในห้องพยาบาล",
-      "เคลียร์เส้นทางหน้าอาคาร 2 เผื่อกรณีต้องนำรถพยาบาลเข้าเทียบฉุกเฉิน"
-    ]
-  },
-  building_3: {
-    title: "อาคารเรียนที่ 3 (Building 3)",
-    tag: "ZONE B3 • พื้นที่สำรอง",
-    desc: "อาคารเรียนที่ 3 ปรับเป็นโซนห้องเรียนกิจกรรมย่อยและพื้นที่สำรองสำหรับฝ่ายต่างๆ (ห้องพยาบาลย้ายไปอาคาร 2 แล้ว)",
-    checklist: [
-      "สำรวจความพร้อมห้องเรียนและอุปกรณ์โต๊ะ-เก้าอี้",
-      "ตรวจสอบจุดปิด-เปิดไฟและระบบล็อกอาคารหลังจบกิจกรรมแต่ละวัน"
-    ]
-  },
-  hq: {
-    title: "กองอำนวยการ & คลังอุปกรณ์กลาง",
-    tag: "ZONE D • ศูนย์บัญชาการ",
-    desc: "จุดรวมพลของฝ่ายสถานที่และโสตฯ สำหรับเก็บปลั๊กพ่วง เครื่องมือช่าง วิทยุสื่อสาร และอุปกรณ์เครื่องเสียงสำรอง",
-    checklist: [
-      "จัดทำจุดชาร์จวิทยุสื่อสารและแบตเตอรี่ไมค์ลอย",
-      "จัดระเบียบชั้นวางอุปกรณ์กลางพร้อมสมุดเซ็นเบิก-คืน",
-      "ติดแผนผังโรงเรียนและเบอร์ติดต่อฉุกเฉินไว้หน้ากองอำนวยการ"
-    ]
-  }
-};
-
-document.querySelectorAll("[data-zone]").forEach((el) => {
-  el.onclick = () => {
-    document.querySelectorAll("[data-zone]").forEach((item) => item.classList.remove("selected"));
-    el.classList.add("selected");
-
-    const info = mapZonesData[el.dataset.zone];
-    if (!info) return;
-
-    document.getElementById("mapDetailTitle").textContent = info.title;
-    document.getElementById("mapDetailTag").textContent = info.tag;
-    document.getElementById("mapDetailDesc").textContent = info.desc;
-    document.getElementById("mapDetailChecklist").innerHTML = info.checklist
-      .map((c) => `<li>${c}</li>`)
-      .join("");
-  };
-});
-
-// เรียกแสดงรายละเอียดเริ่มต้นของหอประชุมใหญ่
-document.querySelector('[data-zone="auditorium"]')?.click();
-
-// ==========================================
-// 8. ปฏิทิน (Google Calendar 7-Column Style)
-// ==========================================
-let calYear = 2027;
-let calMonth = 4; // พฤษภาคม 2570
-
-const monthSel = document.getElementById("calMonthSelect");
-const yearSel = document.getElementById("calYearSelect");
-
-thaiMonths.forEach((m, idx) => {
-  const opt = document.createElement("option");
-  opt.value = idx;
-  opt.textContent = m;
-  monthSel?.appendChild(opt);
-});
-
-[2026, 2027, 2028].forEach((y) => {
-  const opt = document.createElement("option");
-  opt.value = y;
-  opt.textContent = `พ.ศ. ${y + 543}`;
-  yearSel?.appendChild(opt);
-});
-
-if (monthSel) monthSel.onchange = () => { calMonth = Number(monthSel.value); renderCalendar(); };
-if (yearSel) yearSel.onchange = () => { calYear = Number(yearSel.value); renderCalendar(); };
-
-document.getElementById("calPrevMonth").onclick = () => {
-  calMonth--;
-  if (calMonth < 0) { calMonth = 11; calYear--; }
-  renderCalendar();
-};
-document.getElementById("calNextMonth").onclick = () => {
-  calMonth++;
-  if (calMonth > 11) { calMonth = 0; calYear++; }
-  renderCalendar();
-};
-document.getElementById("calJumpCamp").onclick = () => {
-  calYear = 2027;
-  calMonth = 4;
-  renderCalendar();
-};
-
-function openCreateEventModal(defaultIso) {
-  if (!isAdmin) return;
-  const iso = defaultIso || "2027-05-19";
-  document.getElementById("inputEventDate").value = iso;
-  document.getElementById("inputEventEndDate").value = iso;
-  openBackdrop("eventModal");
-}
-
-document.getElementById("btnOpenEventModal").onclick = () => openCreateEventModal();
-
-document.getElementById("eventForm").onsubmit = async (e) => {
-  e.preventDefault();
-  if (!isAdmin) return;
-  const title = document.getElementById("inputEventTitle").value.trim();
-  const dateStr = document.getElementById("inputEventDate").value;
-  const endDateStr = document.getElementById("inputEventEndDate").value || dateStr;
-
-  await addDoc(collection(db, "rk_events"), {
-    title,
-    dateStr,
-    endDateStr: endDateStr < dateStr ? dateStr : endDateStr,
-    time: document.getElementById("inputEventTime").value.trim() || "ทั้งวัน",
-    color: document.getElementById("inputEventColor").value,
-    note: document.getElementById("inputEventNote").value.trim(),
-    createdAt: serverTimestamp()
-  });
-
-  await logTeamActivity("event", `เพิ่มนัดหมายในปฏิทิน: <strong>${title}</strong> (${formatThaiDate(dateStr)})`);
-  e.target.reset();
-  closeBackdrop("eventModal");
-};
-
-function openEventDetail(ev) {
-  document.getElementById("detailTitle").textContent = ev.title;
-  const dateLabel =
-    ev.endDateStr && ev.endDateStr !== ev.dateStr
-      ? `${formatThaiDate(ev.dateStr)} – ${formatThaiDate(ev.endDateStr)} • ${ev.time}`
-      : `${formatThaiDate(ev.dateStr)} • ${ev.time}`;
-  document.getElementById("detailDateTime").textContent = dateLabel;
-  document.getElementById("detailNote").textContent = ev.note || "ไม่มีรายละเอียดเพิ่มเติม";
-  document.getElementById("detailColorBadge").textContent = ev.id ? "กำหนดการทีม" : "กำหนดการหลัก";
-
-  const delBtn = document.getElementById("btnDeleteEvent");
-  if (ev.id && isAdmin) {
-    delBtn.classList.remove("hidden");
-    delBtn.onclick = async () => {
-      await deleteDoc(doc(db, "rk_events", ev.id));
-      closeBackdrop("eventDetailModal");
-    };
-  } else {
-    delBtn.classList.add("hidden");
-  }
-  openBackdrop("eventDetailModal");
-}
-
-function renderCalendar() {
-  if (monthSel) monthSel.value = calMonth;
-  if (yearSel) yearSel.value = calYear;
-  const titleEl = document.getElementById("gcalMonthTitle");
-  if (titleEl) titleEl.textContent = `${thaiMonths[calMonth]} ${calYear + 543}`;
-
-  const allEvents = [...CORE_SCHEDULE, ...customEvents].sort((a, b) => a.dateStr.localeCompare(b.dateStr));
-  const firstDay = new Date(calYear, calMonth, 1).getDay();
-  const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
-  const now = new Date();
-  const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-
-  const grid = document.getElementById("calDaysGrid");
-  if (!grid) return;
-  grid.innerHTML = "";
-
-  for (let i = 0; i < firstDay; i++) {
-    const empty = document.createElement("div");
-    empty.className = "gcal-cell other-month";
-    grid.appendChild(empty);
-  }
-
-  for (let d = 1; d <= daysInMonth; d++) {
-    const iso = `${calYear}-${String(calMonth + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-    const dayEvents = allEvents.filter((ev) => {
-      const end = ev.endDateStr || ev.dateStr;
-      return iso >= ev.dateStr && iso <= end;
-    });
-
-    const cell = document.createElement("div");
-    cell.className = "gcal-cell";
-    if (isAdmin) cell.onclick = () => openCreateEventModal(iso);
-
-    const top = document.createElement("div");
-    top.className = "gcal-date-top";
-    top.innerHTML = `<span class="gcal-num ${iso === todayIso ? "today" : ""}">${d}</span>`;
-    cell.appendChild(top);
-
-    dayEvents.slice(0, 3).forEach((ev) => {
-      const pill = document.createElement("button");
-      pill.type = "button";
-      pill.className = `gcal-pill ${ev.color || "neutral"}`;
-      pill.textContent = ev.title;
-      pill.onclick = (e) => {
-        e.stopPropagation();
-        openEventDetail(ev);
-      };
-      cell.appendChild(pill);
-    });
-
-    grid.appendChild(cell);
-  }
-
-  const planner = document.getElementById("plannerList");
-  if (!planner) return;
-  planner.innerHTML = "";
-  allEvents.forEach((ev) => {
-    const item = document.createElement("div");
-    item.className = `agenda-item ${ev.color || "neutral"}`;
-    const dateRange =
-      ev.endDateStr && ev.endDateStr !== ev.dateStr
-        ? `${formatThaiDate(ev.dateStr)} – ${formatThaiDate(ev.endDateStr)}`
-        : formatThaiDate(ev.dateStr);
-
-    item.innerHTML = `
-      <div class="agenda-date">${dateRange} • ${ev.time}</div>
-      <div class="agenda-title">${ev.title}</div>
-      ${ev.note ? `<div class="muted" style="font-size:12px;">${ev.note}</div>` : ""}
-    `;
-    item.onclick = () => openEventDetail(ev);
-    planner.appendChild(item);
-  });
-}
-
-onSnapshot(query(collection(db, "rk_events"), orderBy("dateStr", "asc")), (snap) => {
-  customEvents = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-  renderCalendar();
-  updateCountdownAndMilestone();
-});
-
-// ==========================================
-// 9. ประกาศ & ขอบเขตงาน (Notices & Scope)
-// ==========================================
-const announceCol = collection(db, "rk_notices");
-document.getElementById("btnOpenNoticeModal").onclick = () => openBackdrop("noticeModal");
-
-document.getElementById("announceForm").onsubmit = async (e) => {
-  e.preventDefault();
-  if (!isAdmin) return;
-  const title = document.getElementById("inputAnnounceTitle").value.trim();
-  await addDoc(announceCol, {
-    category: document.getElementById("inputAnnounceCategory").value,
-    title,
-    text: document.getElementById("inputAnnounceText").value.trim(),
-    createdAt: serverTimestamp()
-  });
-  await logTeamActivity("task", `โพสต์ประกาศใหม่: <strong>${title}</strong>`);
-  e.target.reset();
-  closeBackdrop("noticeModal");
-};
-
-function renderNotices() {
-  const allNotices = [...customNotices, ...DEFAULT_NOTICES];
-  const countEl = document.getElementById("navNoticeCount");
-  if (countEl) countEl.textContent = allNotices.length;
-
-  const grid = document.getElementById("announceCardsGrid");
-  if (!grid) return;
-  grid.innerHTML = "";
-
-  allNotices.forEach((item) => {
-    const isDef = String(item.id).startsWith("def-");
-    const card = document.createElement("div");
-    card.className = "notice-card";
-    card.innerHTML = `
-      <div class="notice-top">
-        <span class="phase-tag">${item.category || "NOTICE"}</span>
-        ${
-          isDef
-            ? `<span class="muted" style="font-size:11px;">คู่มือหลัก</span>`
-            : isAdmin
-            ? `<button class="btn btn-danger-ghost btn-sm" type="button">ลบ</button>`
-            : ""
-        }
+  document.getElementById("calendarList").innerHTML = sortedEvents.map((e) => `
+    <div class="card p-4 flex items-start justify-between gap-3">
+      <div>
+        <div class="text-xs font-bold text-emerald-700">${formatThaiDate(e.date)} ${e.time ? "• " + e.time : ""}</div>
+        <div class="text-sm font-bold text-slate-900 mt-0.5">${e.title}</div>
+        <div class="text-xs text-slate-500 mt-1">${e.note || ""}</div>
       </div>
-      <h4>${item.title}</h4>
-      <p>${item.text}</p>
-    `;
-    if (!isDef && isAdmin) {
-      card.querySelector("button").onclick = () => deleteDoc(doc(db, "rk_notices", item.id));
-    }
-    grid.appendChild(card);
-  });
-}
+      <button onclick="deleteEvent('${e.id}')" class="text-slate-400 hover:text-rose-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+    </div>
+  `).join("");
 
-onSnapshot(query(announceCol, orderBy("createdAt", "desc")), (snap) => {
-  customNotices = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-  renderNotices();
-});
-
-// ==========================================
-// 10. ลิงก์ & เอกสารกลาง (Links Hub)
-// ==========================================
-const linksCol = collection(db, "rk_links");
-document.getElementById("btnOpenLinkModal").onclick = () => openBackdrop("linkModal");
-
-document.getElementById("linkForm").onsubmit = async (e) => {
-  e.preventDefault();
-  if (!isAdmin) return;
-  const label = document.getElementById("inputLinkLabel").value.trim();
-  await addDoc(linksCol, {
-    label,
-    url: document.getElementById("inputLinkUrl").value.trim(),
-    createdAt: serverTimestamp()
-  });
-  await logTeamActivity("task", `เพิ่มลิงก์เอกสาร: <strong>${label}</strong>`);
-  e.target.reset();
-  closeBackdrop("linkModal");
-};
-
-function renderLinks() {
-  const grid = document.getElementById("linkGrid");
-  if (!grid) return;
-  grid.innerHTML = "";
-
-  DEFAULT_LINKS.forEach((l) => {
-    const div = document.createElement("div");
-    div.className = "link-card";
-    div.innerHTML = `
-      <a href="${l.url}" target="_blank" rel="noopener noreferrer">
-        <i data-lucide="file-spreadsheet" style="width:16px;height:16px;"></i>
-        <span>${l.label} ↗</span>
-      </a>
-      <span class="phase-tag">เอกสารหลัก</span>
-    `;
-    grid.appendChild(div);
-  });
-
-  customLinks.forEach((l) => {
-    const div = document.createElement("div");
-    div.className = "link-card";
-    div.innerHTML = `
-      <a href="${l.url}" target="_blank" rel="noopener noreferrer">
-        <i data-lucide="link-2" style="width:16px;height:16px;"></i>
-        <span>${l.label} ↗</span>
-      </a>
-      ${isAdmin ? `<button class="btn btn-danger-ghost btn-sm" type="button">ลบ</button>` : ""}
-    `;
-    if (isAdmin) {
-      div.querySelector("button").onclick = () => deleteDoc(doc(db, "rk_links", l.id));
-    }
-    grid.appendChild(div);
-  });
-
-  refreshIcons();
-}
-
-onSnapshot(query(linksCol, orderBy("createdAt", "asc")), (snap) => {
-  customLinks = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-  renderLinks();
-});
-
-// ==========================================
-// 11. Command Palette (⌘K) & Export JSON Backup
-// ==========================================
-function openCommandPalette() {
-  openBackdrop("cmdModal");
-  const input = document.getElementById("cmdSearchInput");
-  if (input) {
-    input.value = "";
-    input.focus();
-  }
-  renderCommandResults("");
-}
-
-document.getElementById("btnOpenCmd").onclick = openCommandPalette;
-
-document.addEventListener("keydown", (e) => {
-  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-    e.preventDefault();
-    openCommandPalette();
-  }
-});
-
-document.getElementById("cmdSearchInput").oninput = (e) => {
-  renderCommandResults(e.target.value.trim().toLowerCase());
-};
-
-function renderCommandResults(q) {
-  const container = document.getElementById("cmdResultsList");
-  if (!container) return;
-  container.innerHTML = "";
-
-  const items = [];
-
-  // Waypoints
-  Object.entries(viewMeta).forEach(([id, meta]) => {
-    items.push({
-      type: "หน้าเมนู",
-      title: meta.title,
-      action: () => {
-        switchView(id);
-        closeBackdrop("cmdModal");
-      }
-    });
-  });
-
-  // Tasks
-  allTasks.forEach((t) => {
-    items.push({
-      type: `งาน (${statusLabels[t.status] || "ยังไม่เริ่ม"})`,
-      title: `${t.title} — ${t.assignee}`,
-      action: () => {
-        switchView("view-tasks");
-        closeBackdrop("cmdModal");
-        openTaskDrawer(t);
-      }
-    });
-  });
-
-  // Events
-  [...CORE_SCHEDULE, ...customEvents].forEach((ev) => {
-    items.push({
-      type: "ปฏิทิน",
-      title: `${ev.title} (${formatThaiDate(ev.dateStr)})`,
-      action: () => {
-        switchView("view-calendar");
-        closeBackdrop("cmdModal");
-        openEventDetail(ev);
-      }
-    });
-  });
+  // Logs
+  document.getElementById("recentLogsList").innerHTML = (workspace.logs || []).map((l) => `
+    <div class="text-xs border-l-2 border-emerald-500 pl-2.5 py-0.5">
+      <div class="text-slate-700 font-medium">${l.text}</div>
+      <div class="text-[10px] text-slate-400">${l.time}</div>
+    </div>
+  `).join("");
 
   // Links
-  [...DEFAULT_LINKS, ...customLinks].forEach((l) => {
-    items.push({
-      type: "ลิงก์เอกสาร",
-      title: l.label,
-      action: () => {
-        window.open(l.url, "_blank", "noopener,noreferrer");
-        closeBackdrop("cmdModal");
-      }
-    });
-  });
+  document.getElementById("linksGrid").innerHTML = (workspace.links || []).map((l) => `
+    <div class="card p-4 flex items-center justify-between gap-3">
+      <a href="${l.url}" target="_blank" class="min-w-0 flex-1">
+        <div class="text-sm font-bold text-slate-900 hover:text-emerald-700 truncate">${l.title}</div>
+        <div class="text-xs text-slate-400 truncate">${l.url}</div>
+      </a>
+      <button onclick="deleteLink('${l.id}')" class="text-slate-400 hover:text-rose-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+    </div>
+  `).join("");
 
-  const filtered = q ? items.filter((i) => i.title.toLowerCase().includes(q) || i.type.toLowerCase().includes(q)) : items.slice(0, 10);
-
-  if (filtered.length === 0) {
-    container.innerHTML = `<div class="empty-state" style="padding:1.5rem;">ไม่พบรายการที่ตรงกับ "${q}"</div>`;
-    return;
-  }
-
-  filtered.forEach((item) => {
-    const row = document.createElement("div");
-    row.className = "cmd-item";
-    row.innerHTML = `
-      <span>${item.title}</span>
-      <span class="cmd-item-type">${item.type}</span>
-    `;
-    row.onclick = item.action;
-    container.appendChild(row);
-  });
-}
-
-// Export JSON Backup
-document.getElementById("btnExportBackup").onclick = () => {
-  const backupData = {
-    exportedAt: new Date().toISOString(),
-    project: APP_CONFIG.appName,
-    tasks: allTasks,
-    venues: venueStates,
-    customEvents,
-    customNotices,
-    customLinks
-  };
-  const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `rakkaew-ops-backup-${new Date().toISOString().slice(0, 10)}.json`;
-  a.click();
-  URL.revokeObjectURL(url);
+  if (window.lucide) window.lucide.createIcons();
 };
 
-// ==========================================
-// 12. เริ่มต้นระบบทั้งหมด
-// ==========================================
-applyRoleUI();
-renderCalendar();
+// Task Actions
+window.cycleStatus = async function (id) {
+  const t = workspace.tasks.find((x) => x.id === id);
+  if (!t) return;
+  const order = { todo: "doing", doing: "done", done: "todo" };
+  t.status = order[t.status] || "doing";
+  await persist(`อัปเดตสถานะ "${t.title}" เป็น ${t.status}`);
+};
+
+window.openTaskModal = function (id = null) {
+  editingTaskId = id;
+  const t = id ? workspace.tasks.find((x) => x.id === id) : null;
+  document.getElementById("taskModalTitle").innerText = t ? "แก้ไขงาน" : "เพิ่มงานใหม่";
+  document.getElementById("mTaskTitle").value = t?.title || "";
+  document.getElementById("mTaskAssignee").value = t?.assignee || currentUser;
+  document.getElementById("mTaskDiv").value = t?.division || "PR & Survey";
+  document.getElementById("mTaskDue").value = t?.dueDate || "2027-02-20";
+  document.getElementById("mTaskStatus").value = t?.status || "todo";
+  document.getElementById("mTaskUrl").value = t?.docUrl || "";
+  document.getElementById("mTaskUrgent").checked = !!t?.urgent;
+  document.getElementById("mTaskDeleteBtn").classList.toggle("hidden", !t);
+  document.getElementById("taskModal").classList.replace("hidden", "flex");
+};
+
+window.saveTask = async function () {
+  const title = document.getElementById("mTaskTitle").value.trim();
+  if (!title) return;
+  const payload = {
+    id: editingTaskId || "t-" + Date.now(),
+    title,
+    assignee: document.getElementById("mTaskAssignee").value.trim() || "Pool",
+    division: document.getElementById("mTaskDiv").value,
+    dueDate: document.getElementById("mTaskDue").value,
+    status: document.getElementById("mTaskStatus").value,
+    docUrl: document.getElementById("mTaskUrl").value.trim(),
+    urgent: document.getElementById("mTaskUrgent").checked
+  };
+  if (editingTaskId) {
+    const idx = workspace.tasks.findIndex((x) => x.id === editingTaskId);
+    if (idx !== -1) workspace.tasks[idx] = payload;
+    await persist(`แก้ไขงาน "${title}"`);
+  } else {
+    workspace.tasks.unshift(payload);
+    await persist(`เพิ่มงานใหม่ "${title}"`);
+  }
+  window.closeModal("taskModal");
+};
+
+window.deleteTask = async function () {
+  if (!editingTaskId) return;
+  workspace.tasks = workspace.tasks.filter((x) => x.id !== editingTaskId);
+  await persist("ลบรายการงาน");
+  window.closeModal("taskModal");
+};
+
+// Event & Link Actions
+window.openEventModal = () => document.getElementById("eventModal").classList.replace("hidden", "flex");
+window.saveEvent = async function () {
+  const title = document.getElementById("mEvTitle").value.trim();
+  const date = document.getElementById("mEvDate").value;
+  if (!title || !date) return;
+  workspace.events.push({ id: "ev-" + Date.now(), title, date, time: document.getElementById("mEvTime").value.trim(), note: document.getElementById("mEvNote").value.trim() });
+  await persist(`เพิ่มนัดหมาย "${title}"`);
+  window.closeModal("eventModal");
+};
+window.deleteEvent = async function (id) {
+  workspace.events = workspace.events.filter((x) => x.id !== id);
+  await persist("ลบนัดหมายในปฏิทิน");
+};
+
+window.openLinkModal = () => document.getElementById("linkModal").classList.replace("hidden", "flex");
+window.saveLink = async function () {
+  const title = document.getElementById("mLinkTitle").value.trim();
+  const url = document.getElementById("mLinkUrl").value.trim();
+  if (!title || !url) return;
+  workspace.links.push({ id: "ql-" + Date.now(), title, url });
+  await persist(`เพิ่มลิงก์ "${title}"`);
+  window.closeModal("linkModal");
+};
+window.deleteLink = async function (id) {
+  workspace.links = workspace.links.filter((x) => x.id !== id);
+  await persist("ลบลิงก์เอกสาร");
+};
+
+window.closeModal = (id) => document.getElementById(id)?.classList.replace("flex", "hidden");
+
+window.copyLineSummary = function () {
+  const pending = workspace.tasks.filter((t) => t.status !== "done").map((t, i) => `${i + 1}. ${t.title} (${t.assignee})`).join("\n");
+  const text = `📋 สรุปงานฝ่ายสถานที่ & โสตฯ ค่ายรากแก้ว\n(รร.บรรหารแจ่มใสวิทยา 3)\n\nงานที่กำลังติดตาม:\n${pending || "- เสร็จครบทุกรายการ -"}`;
+  navigator.clipboard?.writeText(text);
+  alert("คัดลอกสรุปส่ง LINE เรียบร้อยครับ!");
+};

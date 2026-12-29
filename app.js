@@ -11,7 +11,15 @@ const mainDocRef = doc(db, "rakkaew_ops", "main");
 let workspace = { tasks: [], events: [], links: [], logs: [] };
 let currentFilter = "all";
 let editingTaskId = null;
+let editingEventId = null;
+let editingLinkId = null;
 let currentUser = localStorage.getItem("rk_user") || "เป้อ";
+
+const nowInit = new Date();
+let calYear = nowInit.getFullYear();
+let calMonth = nowInit.getMonth();
+
+const LINK_EMOJIS = ["📊", "📁", "🗺️", "🎨", "📋", "🔊", "🏥", "⚡", "📦", "📝", "📅", "🔗"];
 
 function setSyncUI(ok, label) {
   const cls = ok
@@ -29,20 +37,28 @@ function setSyncUI(ok, label) {
 async function persist(logText = null) {
   if (logText) {
     workspace.logs = [
-      { id: "l-" + Date.now(), text: `${currentUser}: ${logText}`, time: new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" }) + " น." },
+      {
+        id: "l-" + Date.now(),
+        text: `${currentUser}: ${logText}`,
+        time: new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" }) + " น."
+      },
       ...(workspace.logs || [])
     ].slice(0, 20);
   }
   await setDoc(mainDocRef, workspace, { merge: true });
 }
 
-// ดึงข้อมูลเก่าจาก Realtime Database (rakkaew_ops_v3) หรือใช้ SEED_DATA อัตโนมัติครั้งแรก
 async function bootstrapInitialData() {
   try {
     const oldSnap = await get(ref(rtdb, "rakkaew_ops_v3"));
     if (oldSnap.exists()) {
       const old = oldSnap.val();
-      const divMap = { "cat-pr": "PR & Survey", "cat-av": "Audio & Visual", "cat-layout": "Site Layout & Safety", "cat-logistics": "Equipment & Logistics" };
+      const divMap = {
+        "cat-pr": "PR & Survey",
+        "cat-av": "Audio & Visual",
+        "cat-layout": "Site Layout & Safety",
+        "cat-logistics": "Equipment & Logistics"
+      };
       const tasks = Object.values(old.tasks || {}).map((t) => ({
         id: t.id || "t-" + Date.now(),
         title: t.title || "งาน",
@@ -51,13 +67,13 @@ async function bootstrapInitialData() {
         dueDate: "2027-05-01",
         urgent: false,
         status: Number(t.progress) >= 100 ? "done" : Number(t.progress) > 0 ? "doing" : "todo",
-        docUrl: t.link || "",
-        updates: []
+        docUrl: t.link || ""
       }));
       const links = Object.values(old.quickLinks || {}).map((l) => ({
         id: l.id || "ql-" + Date.now(),
-        title: l.title || "ลิงก์เอกสาร",
-        url: l.url || ""
+        title: l.title || l.label || "เอกสารลิงก์",
+        url: l.url || "",
+        icon: "📊"
       }));
       const events = Object.values(old.events || {}).map((e) => ({
         id: e.id || "ev-" + Date.now(),
@@ -94,7 +110,12 @@ onSnapshot(
     workspace = {
       tasks: data.tasks || [],
       events: data.events || [],
-      links: data.links || [],
+      links: (data.links || []).map((l, idx) => ({
+        id: l.id || "ql-" + idx,
+        title: l.title || l.label || "ลิงก์เอกสาร",
+        url: l.url || "",
+        icon: l.icon || (l.url?.includes("canva") ? "🎨" : l.url?.includes("drive") ? "📁" : "📊")
+      })),
       logs: data.logs || []
     };
     const seedBtn = document.getElementById("seedBtn");
@@ -103,7 +124,7 @@ onSnapshot(
   },
   (err) => {
     console.error(err);
-    setSyncUI(false, "Firestore Error (เช็ก Rules)");
+    setSyncUI(false, "Firestore Error");
   }
 );
 
@@ -162,6 +183,82 @@ function daysUntil(iso) {
   return Math.ceil((new Date(y, m - 1, d) - today) / 86400000);
 }
 
+// ==========================================
+// ปฏิทินรายเดือน (Calendar Grid)
+// ==========================================
+window.shiftCalMonth = function (delta) {
+  calMonth += delta;
+  if (calMonth > 11) { calMonth = 0; calYear++; }
+  if (calMonth < 0) { calMonth = 11; calYear--; }
+  renderCalendarGrid();
+};
+
+window.jumpCalToday = function () {
+  const n = new Date();
+  calYear = n.getFullYear();
+  calMonth = n.getMonth();
+  renderCalendarGrid();
+};
+
+window.jumpCalCamp = function () {
+  calYear = 2027;
+  calMonth = 4; // พฤษภาคม
+  renderCalendarGrid();
+};
+
+function renderCalendarGrid() {
+  const grid = document.getElementById("calendarGrid");
+  const titleEl = document.getElementById("calMonthTitle");
+  if (!grid || !titleEl) return;
+
+  const fullMonths = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
+  titleEl.innerText = `${fullMonths[calMonth]} ${calYear + 543}`;
+
+  const firstDay = new Date(calYear, calMonth, 1).getDay();
+  const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+  const events = workspace.events || [];
+  const now = new Date();
+  const isThisMonth = now.getFullYear() === calYear && now.getMonth() === calMonth;
+
+  let html = "";
+  for (let i = 0; i < firstDay; i++) {
+    html += `<div class="h-20 sm:h-24 rounded-xl bg-slate-50/70"></div>`;
+  }
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dateStr = `${calYear}-${String(calMonth + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    const isToday = isThisMonth && d === now.getDate();
+    const isCamp = calYear === 2027 && calMonth === 4 && d >= 19 && d <= 30;
+    const dayEvents = events.filter((e) => e.date === dateStr);
+
+    const cellStyle = isToday
+      ? "bg-slate-900/5 border-2 border-slate-900"
+      : isCamp
+      ? "bg-emerald-50/80 border border-emerald-300"
+      : "bg-white border border-slate-200/80 hover:border-slate-400";
+
+    const badges = dayEvents.map((ev) => `
+      <div onclick="event.stopPropagation(); openEventModal('${ev.id}')" class="px-1.5 py-0.5 rounded bg-sky-600 text-white text-[10px] font-medium truncate hover:bg-sky-700">
+        ${ev.title}
+      </div>
+    `).join("");
+
+    html += `
+      <div onclick="openEventModal(null, '${dateStr}')" class="h-20 sm:h-24 p-1.5 rounded-xl ${cellStyle} cursor-pointer flex flex-col justify-between overflow-hidden transition">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold ${isToday ? "w-5 h-5 rounded-full bg-slate-900 text-white flex items-center justify-center text-[10px]" : isCamp ? "text-emerald-800" : "text-slate-700"}">${d}</span>
+          ${isCamp ? `<span class="text-[9px] font-bold text-emerald-700">ค่าย</span>` : ""}
+        </div>
+        <div class="space-y-0.5 overflow-y-auto">${badges}</div>
+      </div>
+    `;
+  }
+  grid.innerHTML = html;
+}
+
+// ==========================================
+// Main Render
+// ==========================================
 window.renderApp = function () {
   document.getElementById("currentUserLabel").innerText = currentUser;
   document.getElementById("userAvatar").innerText = currentUser.charAt(0);
@@ -256,7 +353,7 @@ window.renderApp = function () {
     `;
   }).join("");
 
-  // Events & Deadlines
+  // Events & Calendar
   const sortedEvents = [...(workspace.events || [])].sort((a, b) => a.date.localeCompare(b.date));
   const upcoming = sortedEvents.filter((e) => daysUntil(e.date) >= 0);
   document.getElementById("topNextEvent").innerText = upcoming[0]
@@ -273,16 +370,19 @@ window.renderApp = function () {
     </div>
   `).join("") || `<p class="text-xs text-slate-400">ไม่มีเดดไลน์เร็วๆ นี้</p>`;
 
+  document.getElementById("calTotalBadge").innerText = `${sortedEvents.length} รายการ`;
   document.getElementById("calendarList").innerHTML = sortedEvents.map((e) => `
-    <div class="card p-4 flex items-start justify-between gap-3">
-      <div>
-        <div class="text-xs font-bold text-emerald-700">${formatThaiDate(e.date)} ${e.time ? "• " + e.time : ""}</div>
-        <div class="text-sm font-bold text-slate-900 mt-0.5">${e.title}</div>
-        <div class="text-xs text-slate-500 mt-1">${e.note || ""}</div>
+    <div onclick="openEventModal('${e.id}')" class="p-3 rounded-xl border border-slate-200 hover:border-slate-400 cursor-pointer transition flex items-start justify-between gap-2">
+      <div class="min-w-0">
+        <div class="text-[11px] font-bold text-emerald-700">${formatThaiDate(e.date)} ${e.time ? "• " + e.time : ""}</div>
+        <div class="text-xs font-bold text-slate-900 mt-0.5 truncate">${e.title}</div>
+        ${e.note ? `<div class="text-[11px] text-slate-500 mt-0.5 line-clamp-1">${e.note}</div>` : ""}
       </div>
-      <button onclick="deleteEvent('${e.id}')" class="text-slate-400 hover:text-rose-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+      <span class="text-slate-400 hover:text-slate-700 shrink-0"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></span>
     </div>
   `).join("");
+
+  renderCalendarGrid();
 
   // Logs
   document.getElementById("recentLogsList").innerHTML = (workspace.logs || []).map((l) => `
@@ -292,21 +392,35 @@ window.renderApp = function () {
     </div>
   `).join("");
 
-  // Links
+  // Links (แสดงอีโมจิ + แก้ไขได้ + ลบได้)
   document.getElementById("linksGrid").innerHTML = (workspace.links || []).map((l) => `
-    <div class="card p-4 flex items-center justify-between gap-3">
-      <a href="${l.url}" target="_blank" class="min-w-0 flex-1">
-        <div class="text-sm font-bold text-slate-900 hover:text-emerald-700 truncate">${l.title}</div>
-        <div class="text-xs text-slate-400 truncate">${l.url}</div>
+    <div class="card p-4 flex items-center justify-between gap-3 hover:border-slate-300 transition">
+      <a href="${l.url}" target="_blank" rel="noopener noreferrer" class="flex items-center gap-3.5 min-w-0 flex-1 group">
+        <div class="w-11 h-11 rounded-xl bg-slate-100 group-hover:bg-emerald-50 text-xl flex items-center justify-center shrink-0 transition">
+          ${l.icon || "🔗"}
+        </div>
+        <div class="min-w-0">
+          <div class="text-sm font-bold text-slate-900 group-hover:text-emerald-700 truncate transition">${l.title || "เอกสารลิงก์"}</div>
+          <div class="text-xs text-slate-400 truncate mt-0.5">${l.url}</div>
+        </div>
       </a>
-      <button onclick="deleteLink('${l.id}')" class="text-slate-400 hover:text-rose-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+      <div class="flex items-center gap-1 shrink-0">
+        <button onclick="openLinkModal('${l.id}')" class="p-2 rounded-lg text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition" title="แก้ไขลิงก์">
+          <i data-lucide="pencil" class="w-4 h-4"></i>
+        </button>
+        <button onclick="deleteLink('${l.id}')" class="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="ลบลิงก์">
+          <i data-lucide="trash-2" class="w-4 h-4"></i>
+        </button>
+      </div>
     </div>
   `).join("");
 
   if (window.lucide) window.lucide.createIcons();
 };
 
+// ==========================================
 // Task Actions
+// ==========================================
 window.cycleStatus = async function (id) {
   const t = workspace.tasks.find((x) => x.id === id);
   if (!t) return;
@@ -361,30 +475,104 @@ window.deleteTask = async function () {
   window.closeModal("taskModal");
 };
 
-// Event & Link Actions
-window.openEventModal = () => document.getElementById("eventModal").classList.replace("hidden", "flex");
+// ==========================================
+// Event Actions (เพิ่ม / แก้ไข / ลบ)
+// ==========================================
+window.openEventModal = function (id = null, presetDate = "") {
+  editingEventId = id;
+  const ev = id ? workspace.events.find((x) => x.id === id) : null;
+  document.getElementById("eventModalTitle").innerText = ev ? "แก้ไขกำหนดการ" : "เพิ่มกำหนดการใหม่";
+  document.getElementById("mEvTitle").value = ev?.title || "";
+  document.getElementById("mEvDate").value = ev?.date || presetDate || "2027-01-15";
+  document.getElementById("mEvTime").value = ev?.time || "";
+  document.getElementById("mEvNote").value = ev?.note || "";
+  document.getElementById("mEvDeleteBtn").classList.toggle("hidden", !ev);
+  document.getElementById("eventModal").classList.replace("hidden", "flex");
+};
+
 window.saveEvent = async function () {
   const title = document.getElementById("mEvTitle").value.trim();
   const date = document.getElementById("mEvDate").value;
   if (!title || !date) return;
-  workspace.events.push({ id: "ev-" + Date.now(), title, date, time: document.getElementById("mEvTime").value.trim(), note: document.getElementById("mEvNote").value.trim() });
-  await persist(`เพิ่มนัดหมาย "${title}"`);
+  const payload = {
+    id: editingEventId || "ev-" + Date.now(),
+    title,
+    date,
+    time: document.getElementById("mEvTime").value.trim(),
+    note: document.getElementById("mEvNote").value.trim()
+  };
+  if (editingEventId) {
+    const idx = workspace.events.findIndex((x) => x.id === editingEventId);
+    if (idx !== -1) workspace.events[idx] = payload;
+    await persist(`แก้ไขนัดหมาย "${title}"`);
+  } else {
+    workspace.events.push(payload);
+    await persist(`เพิ่มนัดหมาย "${title}"`);
+  }
   window.closeModal("eventModal");
 };
-window.deleteEvent = async function (id) {
-  workspace.events = workspace.events.filter((x) => x.id !== id);
+
+window.deleteEditingEvent = async function () {
+  if (!editingEventId) return;
+  workspace.events = workspace.events.filter((x) => x.id !== editingEventId);
   await persist("ลบนัดหมายในปฏิทิน");
+  window.closeModal("eventModal");
 };
 
-window.openLinkModal = () => document.getElementById("linkModal").classList.replace("hidden", "flex");
+// ==========================================
+// Link Actions (เพิ่ม / แก้ไข / เลือกอีโมจิ)
+// ==========================================
+function renderEmojiPicker(selected) {
+  const grid = document.getElementById("emojiPickerGrid");
+  if (!grid) return;
+  document.getElementById("mLinkIcon").value = selected;
+  grid.innerHTML = LINK_EMOJIS.map((em) => `
+    <button type="button" onclick="selectLinkEmoji('${em}')"
+      class="h-9 rounded-xl text-base flex items-center justify-center border transition ${em === selected ? "bg-emerald-50 border-emerald-600 ring-2 ring-emerald-500/20" : "bg-slate-50 border-slate-200 hover:bg-slate-100"}">
+      ${em}
+    </button>
+  `).join("");
+}
+
+window.selectLinkEmoji = function (em) {
+  renderEmojiPicker(em);
+};
+
+window.openLinkModal = function (id = null) {
+  editingLinkId = id;
+  const item = id ? workspace.links.find((x) => x.id === id) : null;
+  document.getElementById("linkModalTitle").innerText = item ? "แก้ไขลิงก์เอกสาร" : "เพิ่มลิงก์เอกสาร";
+  document.getElementById("mLinkTitle").value = item?.title || "";
+  document.getElementById("mLinkUrl").value = item?.url || "";
+  renderEmojiPicker(item?.icon || "📊");
+  document.getElementById("mLinkDeleteBtn").classList.toggle("hidden", !item);
+  document.getElementById("linkModal").classList.replace("hidden", "flex");
+};
+
 window.saveLink = async function () {
   const title = document.getElementById("mLinkTitle").value.trim();
   const url = document.getElementById("mLinkUrl").value.trim();
+  const icon = document.getElementById("mLinkIcon").value || "🔗";
   if (!title || !url) return;
-  workspace.links.push({ id: "ql-" + Date.now(), title, url });
-  await persist(`เพิ่มลิงก์ "${title}"`);
+
+  if (editingLinkId) {
+    const idx = workspace.links.findIndex((x) => x.id === editingLinkId);
+    if (idx !== -1) workspace.links[idx] = { id: editingLinkId, title, url, icon };
+    await persist(`แก้ไขลิงก์ "${title}"`);
+  } else {
+    workspace.links.push({ id: "ql-" + Date.now(), title, url, icon });
+    await persist(`เพิ่มลิงก์ "${title}"`);
+  }
   window.closeModal("linkModal");
 };
+
+window.deleteEditingLink = async function () {
+  if (!editingLinkId) return;
+  workspace.links = workspace.links.filter((x) => x.id !== editingLinkId);
+  await persist("ลบลิงก์เอกสาร");
+  window.closeModal("linkModal");
+};
+
 window.deleteLink = async function (id) {
   workspace.links = workspace.links.filter((x) => x.id !== id);
   await persist("ลบลิงก์เอกสาร");
